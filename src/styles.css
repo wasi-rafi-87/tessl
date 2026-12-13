@@ -818,3 +818,17 @@
   .admin-job-actions .button{width:100%}
   .admin-job-actions .text-link{margin:0}
 }
+
+
+.opportunity-card-badges{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+.opportunity-featured-label{
+  padding:4px 6px;
+  border:1px solid rgba(255,23,68,.35);
+  color:var(--neon-red-deep);
+  font-size:8px;
+  letter-spacing:.08em;
+}
