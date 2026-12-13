@@ -24,6 +24,7 @@
 - Saved opportunities, profiles and application records are owner-scoped.
 - Public contact and data-rights forms permit inserts only with bounded required fields; their rows are readable and manageable only by an administrator.
 - Administrative policies use the `private.is_admin()` helper in a non-exposed schema.
+- Anonymous table privileges were tightened: public visitors can insert enquiries and data-rights requests but cannot directly select or update profiles, consent receipts, enquiries or data-rights requests. Authenticated users cannot insert their own consent receipts.
 - Browser configuration contains the project URL and a publishable key only. No service-role key is configured in Vercel frontend variables.
 - Production inventory: four source-linked opportunity records and four verification evidence records, each requiring rechecking.
 
@@ -43,6 +44,8 @@ These cannot be honestly marked complete by a successful code build alone:
 
 - Production Supabase database is reachable and ACTIVE_HEALTHY.
 - RLS and policy definitions were inspected directly in Postgres.
+- Rolled-back role-context transactions confirmed public form insert permissions, owner/admin recognition, and the absence of another user's saved items, applications and profile rows.
+- Anonymous table grants were tightened and rechecked after the migration.
 - Supabase security/performance/health advisors were run.
 - Production Vercel environment variable names and scopes were inspected without decrypting credentials.
 - Production Vercel deployment was READY and the canonical `opendora.vercel.app` alias mapped to it at the start of this audit.
