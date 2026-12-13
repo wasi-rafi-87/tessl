@@ -281,16 +281,23 @@ function Home() {
   const [heroPanelOpen, setHeroPanelOpen] = useState(false);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!supabase) {
-        setOpportunities(initialOpportunities);
-        setLoading(false);
-        return;
+      try {
+        if (!supabase) {
+          if (active) setOpportunities(initialOpportunities);
+          return;
+        }
+        const { data, error } = await supabase.from('opportunities').select('*').eq('publication_status', 'published').order('published_at', { ascending: false }).limit(3);
+        if (error) throw error;
+        if (active) setOpportunities((data as Opportunity[]) || []);
+      } catch {
+        if (active) setLoadError('The opportunity preview could not be loaded. Please refresh and try again.');
+      } finally {
+        if (active) setLoading(false);
       }
-      const { data } = await supabase.from('opportunities').select('*').eq('publication_status', 'published').order('published_at', { ascending: false }).limit(3);
-      if (active) { setOpportunities((data as Opportunity[]) || []); setLoading(false); }
     }
     load();
     return () => { active = false; };
@@ -362,8 +369,9 @@ function Home() {
 
       <section className="section-pad listings-section" data-reveal>
         <div className="section-head"><div><Kicker>04 — THE OPPORTUNITY INDEX</Kicker><h2>Find work worth<br /><em>a closer look.</em></h2></div><Link to="/jobs" className="text-link">Open the index <ArrowUpRight size={15}/></Link></div>
-        {isLocalCatalogue && <div className="preview-banner"><span className="mono">FIRST-RELEASE CATALOGUE · 13 DEC 2026</span><p>These source-linked records are published with “Needs rechecking” status. Confirm current intake, country conditions and payment directly with each provider before applying. This catalogue is awaiting its live database connection.</p></div>}
-        {loading ? <div className="loading-line">Loading the published catalogue…</div> : opportunities.length ? <div className="opportunity-grid">{opportunities.map((item) => <OpportunityCard key={item.id} item={item} />)}</div> : <EmptyState title="The first verified opportunities are being prepared." copy="The catalogue will show listings only after their original source, country eligibility and key conditions have been checked." action="Explore the work categories" href="/explore" />}
+        {isLocalCatalogue && <div className="preview-banner"><span className="mono">LOCAL PREVIEW CATALOGUE</span><p>Preview records are not connected to a live provider database. Confirm current intake and terms with each original source.</p></div>}
+        {loadError && <div className="inline-error" role="alert">{loadError}</div>}
+        {loading ? <div className="loading-line">Loading the published catalogue…</div> : loadError ? <div className="empty-state"><h2>The index is temporarily unavailable.</h2><p>Your request was not confirmed. Refresh the page to retry the live catalogue.</p></div> : opportunities.length ? <div className="opportunity-grid">{opportunities.map((item) => <OpportunityCard key={item.id} item={item} />)}</div> : <EmptyState title="The first published opportunities are being prepared." copy="The catalogue will show records only after they are added to the live index and meet the publication checks." action="Explore the work categories" href="/explore" />}
       </section>
 
       <section className="section-pad trust-band" data-reveal>
@@ -404,16 +412,19 @@ function useCatalogue() {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!supabase) {
-        setItems(initialOpportunities);
-        setLoading(false);
-        return;
+      try {
+        if (!supabase) {
+          if (active) setItems(initialOpportunities);
+          return;
+        }
+        const { data, error: queryError } = await supabase.from('opportunities').select('*').eq('publication_status', 'published').order('published_at', { ascending: false });
+        if (queryError) throw queryError;
+        if (active) setItems((data as Opportunity[]) || []);
+      } catch {
+        if (active) setError('The catalogue could not be loaded. Please refresh and try again.');
+      } finally {
+        if (active) setLoading(false);
       }
-      const { data, error: queryError } = await supabase.from('opportunities').select('*').eq('publication_status', 'published').order('published_at', { ascending: false });
-      if (!active) return;
-      if (queryError) setError('The catalogue could not be loaded. Please retry.');
-      else setItems((data as Opportunity[]) || []);
-      setLoading(false);
     }
     load();
     return () => { active = false; };
@@ -449,6 +460,7 @@ function OpportunityDetail() {
   const { slug } = useParams();
   const [item, setItem] = useState<Opportunity | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [open, setOpen] = useState('eligibility');
   const [isSaved, setIsSaved] = useState(false);
   const [actionMessage, setActionMessage] = useState('');
@@ -457,14 +469,23 @@ function OpportunityDetail() {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!supabase) {
-        const found = initialOpportunities.find((x) => x.slug === slug) || null;
-        if (active) { setItem(found); setLoading(false); }
-        return;
+      try {
+        setLoadError('');
+        if (!supabase) {
+          const found = initialOpportunities.find((x) => x.slug === slug) || null;
+          if (active) setItem(found);
+          return;
+        }
+        const { data, error } = await supabase.from('opportunities').select('*').eq('slug', slug).eq('publication_status', 'published').maybeSingle();
+        if (error) throw error;
+        if (active) setItem((data as Opportunity | null) || null);
+      } catch {
+        if (active) setLoadError('The opportunity could not be retrieved. Refresh the page to retry.');
+      } finally {
+        if (active) setLoading(false);
       }
-      const { data } = await supabase.from('opportunities').select('*').eq('slug', slug).eq('publication_status', 'published').maybeSingle();
-      if (active) { setItem((data as Opportunity | null) || null); setLoading(false); }
     }
+    setLoading(true);
     load();
     return () => { active = false; };
   }, [slug]);
@@ -487,6 +508,7 @@ function OpportunityDetail() {
     supabase.from('saved_opportunities').select('id').eq('user_id',user.id).eq('opportunity_id',item.id).maybeSingle().then(({data})=>setIsSaved(Boolean(data)));
   }, [user,item]);
   if (loading) return <div className="page-wrap"><div className="loading-line">Opening the opportunity…</div></div>;
+  if (loadError) return <div className="page-wrap"><div className="inline-error" role="alert">{loadError}</div><Link to="/jobs" className="text-link">Return to opportunities <ArrowUpRight size={14}/></Link></div>;
   if (!item) return <div className="page-wrap"><EmptyState title="This opportunity is not available." copy="It may have expired, been archived or moved. Return to the index for current published records." action="Back to opportunities" href="/jobs"/></div>;
   const preview = false;
   async function trackApplication() {
@@ -572,7 +594,10 @@ function Saved() {
       setSavedItems(savedResult.data || []);
       setRecords(applicationResult.data || []);
       if (savedResult.error || applicationResult.error) setMessage('Some workspace data could not be loaded. Please refresh and try again.');
-      setLoading(false);
+    }).catch(() => {
+      if (active) setMessage('Your workspace could not be reached. Refresh the page to retry.');
+    }).finally(() => {
+      if (active) setLoading(false);
     });
     return () => { active = false; };
   }, [user]);
@@ -619,11 +644,20 @@ function Passport() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!supabase || !user) return;
+    const form = e.currentTarget;
     setSaving(true);setMessage('');
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(form);
     const payload = {full_name:String(fd.get('full_name')||''),country:String(fd.get('country')||''),languages:String(fd.get('languages')||'').split(',').map(x=>x.trim()).filter(Boolean),skills:String(fd.get('skills')||'').split(',').map(x=>x.trim()).filter(Boolean),experience:String(fd.get('experience')||''),work_preferences:{arrangement:String(fd.get('arrangement')||''),work_types:String(fd.get('work_types')||'')}};
-    const {error}=await supabase.from('profiles').update(payload).eq('id',user.id);
-    setSaving(false);setMessage(error?'Could not save your passport. Please retry.':'Passport saved to your account.');await refreshProfile();
+    try {
+      const {error}=await supabase.from('profiles').update(payload).eq('id',user.id);
+      if(error) { setMessage('Could not save your passport. Please retry.'); return; }
+      setMessage('Passport saved to your account.');
+      await refreshProfile();
+    } catch {
+      setMessage('The service could not be reached. Your passport was not confirmed; please retry.');
+    } finally {
+      setSaving(false);
+    }
   }
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="ELIGIBILITY PASSPORT / 05" title={<>Start with<br/><em>your situation.</em></>} copy="Your passport helps you keep your own location, language, skills and work preferences in one private place."/><div className="workspace-gate"><LockKeyhole size={36}/><p>Sign in to create your private eligibility passport.</p><Link to="/join" className="button button-ink">Sign in / create account <ArrowUpRight size={16}/></Link></div></div>;
   return <div className="page-wrap"><PageIntro eyebrow="ELIGIBILITY PASSPORT / 05" title={<>Make your<br/><em>starting point visible.</em></>} copy="Your details are private to your account. They are not sent to employers by Opendora."/><form className="passport-form" onSubmit={submit}><label>Full name<input name="full_name" defaultValue={profile?.full_name||''} placeholder="Your name"/></label><label>Country of residence<select name="country" defaultValue={profile?.country||'Bangladesh'}><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>Sri Lanka</option><option>Nepal</option><option>Philippines</option><option>Nigeria</option><option>United Kingdom</option><option>United States</option><option>Other</option></select></label><label>Languages<input name="languages" defaultValue={(profile?.languages||[]).join(', ')} placeholder="English, Bengali"/></label><label>Skills and tools<input name="skills" defaultValue={(profile?.skills||[]).join(', ')} placeholder="Research, writing, quality assurance"/></label><label>Experience level<select name="experience" defaultValue={profile?.experience||''}><option value="">Choose level</option><option>New to AI work</option><option>Entry level</option><option>Some project experience</option><option>Experienced professional</option><option>Specialist / expert</option></select></label><label>Preferred arrangement<select name="arrangement" defaultValue={String(profile?.work_preferences?.arrangement||'Remote')}><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Flexible</option></select></label><label className="form-wide">Preferred work types<input name="work_types" defaultValue={String(profile?.work_preferences?.work_types||'')} placeholder="Contract, project-based, part-time"/></label><div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save passport'} <Check size={15}/></button>{message&&<span>{message}</span>}</div></form></div>;
