@@ -10,6 +10,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { useAuth } from './auth/AuthProvider';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { getAuthRedirectUrl } from './auth/redirect';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -693,10 +694,6 @@ function Admin() {
     </form>}
     {loading?<div className="loading-line">Loading admin records…</div>:rows.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.organisation}</span><h3>{x.title}</h3><small>{x.verification_status} · {(x as any).publication_status}</small></div><Link to={'/jobs/'+x.slug} className="text-link">View <ArrowUpRight size={14}/></Link></div>)}
   </div>;
-}
-
-function getAuthRedirectUrl(origin: string): string {
-  return `${origin.replace(/\\/+$/, '')}/auth/callback`;
 }
 
 function AuthCallback() {
