@@ -69,8 +69,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .maybeSingle()
           .then(({ data: row }) => {
             if (active) setProfile((row as Profile | null) ?? null);
+          })
+          .catch(() => {
+            if (active) setProfile(null);
           });
       }
+    }).catch(() => {
+      if (!active) return;
+      setSession(null);
+      setProfile(null);
+      setLoading(false);
     });
     const { data } = client.auth.onAuthStateChange((_event, next) => {
       setSession(next);
