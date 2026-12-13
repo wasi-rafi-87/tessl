@@ -569,3 +569,126 @@
 @media(prefers-reduced-motion:reduce){
   .brand-assessment-menu,.assessment-card,.assessment-progress span{animation:none!important;transition:none!important}
 }
+
+
+/* Admin operations inbox: enquiries and privacy-rights processing. */
+.admin-operations-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0;
+  margin:34px 0 18px;
+  border-bottom:1px solid var(--line);
+}
+.admin-operations-tabs button{
+  min-height:48px;
+  padding:0 17px;
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  border:0;
+  border-bottom:2px solid transparent;
+  background:transparent;
+  color:var(--muted);
+  font:9px var(--mono);
+  letter-spacing:.04em;
+}
+.admin-operations-tabs button.active{
+  border-bottom-color:var(--neon-red);
+  color:var(--ink);
+}
+.admin-operations-tabs button span{
+  min-width:18px;
+  height:18px;
+  padding:0 5px;
+  display:grid;
+  place-items:center;
+  border-radius:20px;
+  background:rgba(255,23,68,.1);
+  color:var(--neon-red-deep);
+  font-size:8px;
+}
+.admin-inbox-card{
+  margin:13px 0;
+  padding:20px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.22);
+}
+.admin-inbox-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:18px;
+}
+.admin-inbox-heading h3{
+  margin:8px 0 5px;
+  font-size:24px;
+  line-height:1.05;
+  letter-spacing:-.055em;
+}
+.admin-inbox-heading p{
+  margin:0;
+  color:#6b6861;
+  font-size:11px;
+  overflow-wrap:anywhere;
+}
+.admin-inbox-heading .mono{
+  color:var(--neon-red-deep);
+  font-size:8px;
+  letter-spacing:.08em;
+}
+.admin-status-select{
+  min-height:42px;
+  min-width:135px;
+  padding:8px 30px 8px 10px;
+  border:1px solid var(--line);
+  border-radius:0;
+  background:var(--paper);
+  color:var(--ink);
+  font:10px var(--mono);
+}
+.admin-inbox-message{
+  margin:18px 0;
+  padding:13px 14px;
+  border-left:2px solid var(--neon-red);
+  background:rgba(24,25,26,.035);
+  color:#5e5b55;
+  font-size:12px;
+  line-height:1.65;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.admin-privacy-update{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:12px;
+  margin:16px 0;
+}
+.admin-privacy-update label{
+  display:grid;
+  gap:7px;
+  color:#625f58;
+  font-size:10px;
+  font-weight:600;
+}
+.admin-privacy-update textarea{
+  width:100%;
+  min-height:80px;
+  padding:11px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.45);
+  color:var(--ink);
+  font:12px/1.55 'Space Grotesk',sans-serif;
+}
+.admin-privacy-update .button{justify-self:start;min-height:43px}
+@media(max-width:700px){
+  .admin-operations-tabs{
+    overflow-x:auto;
+    flex-wrap:nowrap;
+    margin-top:26px;
+  }
+  .admin-operations-tabs button{flex:none;padding:0 13px;white-space:nowrap}
+  .admin-inbox-card{padding:15px}
+  .admin-inbox-heading{flex-direction:column;gap:12px}
+  .admin-status-select{width:100%}
+  .admin-privacy-update .button{width:100%}
+}
