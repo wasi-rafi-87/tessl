@@ -670,16 +670,54 @@ function Trust() {
 function Admin() {
   const { profile, user } = useAuth();
   const [rows,setRows]=useState<Opportunity[]>([]);
+  const [inquiries,setInquiries]=useState<any[]>([]);
+  const [privacyRequests,setPrivacyRequests]=useState<any[]>([]);
+  const [activeSection,setActiveSection]=useState<'opportunities'|'inquiries'|'privacy'>('opportunities');
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [message,setMessage]=useState('');
   const [showForm,setShowForm]=useState(false);
   async function loadRows() {
     if (!supabase || profile?.role!=='admin') { setLoading(false); return; }
-    const {data,error}=await supabase.from('opportunities').select('*').order('updated_at',{ascending:false});
-    setRows((data as Opportunity[])||[]);
-    if(error)setMessage('Could not load the opportunity index.');
-    setLoading(false);
+    setLoading(true);
+    try {
+      const [opportunitiesResult,inquiriesResult,privacyResult]=await Promise.all([
+        supabase.from('opportunities').select('*').order('updated_at',{ascending:false}),
+        supabase.from('business_inquiries').select('*').order('created_at',{ascending:false}),
+        supabase.from('data_subject_requests').select('*').order('created_at',{ascending:false}),
+      ]);
+      setRows((opportunitiesResult.data as Opportunity[])||[]);
+      setInquiries(inquiriesResult.data||[]);
+      setPrivacyRequests(privacyResult.data||[]);
+      if(opportunitiesResult.error||inquiriesResult.error||privacyResult.error)setMessage('Some operations data could not be loaded. Refresh the workspace and try again.');
+    } catch {
+      setMessage('The operations workspace could not be reached. Refresh the page to retry.');
+    } finally {
+      setLoading(false);
+    }
+  }
+  async function updateInquiryStatus(id:string,status:string) {
+    if(!supabase)return;
+    const {error}=await supabase.from('business_inquiries').update({status}).eq('id',id);
+    if(error){setMessage('Could not update this enquiry. Please retry.');return;}
+    setInquiries(all=>all.map(item=>item.id===id?{...item,status}:item));
+    setMessage('Enquiry status updated.');
+  }
+  async function updatePrivacyRequest(e:FormEvent<HTMLFormElement>,id:string) {
+    e.preventDefault();
+    if(!supabase)return;
+    const form=e.currentTarget;
+    const fd=new FormData(form);
+    const status=String(fd.get('status')||'new');
+    const responseNotes=String(fd.get('response_notes')||'').trim();
+    const {error}=await supabase.from('data_subject_requests').update({
+      status,
+      response_notes:responseNotes,
+      completed_at:status==='completed'?new Date().toISOString():null,
+    }).eq('id',id);
+    if(error){setMessage('Could not update this privacy request. Please retry.');return;}
+    setPrivacyRequests(all=>all.map(item=>item.id===id?{...item,status,response_notes:responseNotes,completed_at:status==='completed'?new Date().toISOString():null}:item));
+    setMessage('Privacy request record updated. Verify the requester’s identity before completing a data-rights action.');
   }
   useEffect(()=>{loadRows();},[profile]);
   async function saveOpportunity(e:FormEvent<HTMLFormElement>) {
@@ -751,8 +789,14 @@ function Admin() {
   return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>Operate the<br/><em>opportunity index.</em></>} copy="Create a draft, record verification evidence and publish only when the original source, country eligibility and compensation have been checked."/>
     <div className="workspace-stats"><div><span className="mono">ALL RECORDS</span><strong>{rows.length}</strong></div><div><span className="mono">PUBLISHED</span><strong>{rows.filter(x=>(x as any).publication_status==='published').length}</strong></div><div><span className="mono">NEEDS RECHECK</span><strong>{rows.filter(x=>x.verification_status==='needs_recheck').length}</strong></div></div>
     {message&&<div className="form-message">{message}</div>}
-    <div className="admin-toolbar"><button className="button button-ink" onClick={()=>setShowForm(!showForm)}>{showForm?'Close form':'Create opportunity'} <ArrowUpRight size={16}/></button><button className="button button-line" onClick={loadRows}>Refresh index</button></div>
-    {showForm&&<form className="passport-form admin-form" onSubmit={saveOpportunity}>
+    <div className="admin-operations-tabs" role="tablist" aria-label="Operations sections">
+      <button type="button" role="tab" aria-selected={activeSection==='opportunities'} className={activeSection==='opportunities'?'active':''} onClick={()=>{setActiveSection('opportunities');setShowForm(false);}}>Opportunity index</button>
+      <button type="button" role="tab" aria-selected={activeSection==='inquiries'} className={activeSection==='inquiries'?'active':''} onClick={()=>{setActiveSection('inquiries');setShowForm(false);}}>Business enquiries <span>{inquiries.filter(x=>x.status==='new').length}</span></button>
+      <button type="button" role="tab" aria-selected={activeSection==='privacy'} className={activeSection==='privacy'?'active':''} onClick={()=>{setActiveSection('privacy');setShowForm(false);}}>Privacy requests <span>{privacyRequests.filter(x=>x.status==='new').length}</span></button>
+    </div>
+    {activeSection==='opportunities'&&<div className="admin-toolbar"><button className="button button-ink" onClick={()=>setShowForm(!showForm)}>{showForm?'Close form':'Create opportunity'} <ArrowUpRight size={16}/></button><button className="button button-line" onClick={loadRows}>Refresh index</button></div>}
+    {activeSection!=='opportunities'&&<div className="admin-toolbar"><span className="mono">{activeSection==='inquiries'?'INBOUND PARTNERSHIPS & SUPPORT':'DATA RIGHTS / IDENTITY REVIEW REQUIRED'}</span><button className="button button-line" onClick={loadRows}>Refresh inbox</button></div>}
+    {activeSection==='opportunities'&&showForm&&<form className="passport-form admin-form" onSubmit={saveOpportunity}>
       <label>Opportunity title<input name="title" required minLength={4} maxLength={180}/></label>
       <label>Organisation / platform<input name="organisation" required minLength={2} maxLength={180}/></label>
       <label>Category<select name="category" required>{categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>
@@ -774,7 +818,7 @@ function Admin() {
       <label>Publication state<select name="publication_status"><option value="draft">Save as draft</option><option value="published">Publish (source + eligibility checked)</option></select></label>
       <div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save opportunity'} <Check size={15}/></button><span>Publishing requires source and eligibility checks. Missing rates stay marked Needs rechecking.</span></div>
     </form>}
-    {loading?<div className="loading-line">Loading admin records…</div>:rows.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.organisation}</span><h3>{x.title}</h3><small>{x.verification_status} · {(x as any).publication_status}</small></div><Link to={'/jobs/'+x.slug} className="text-link">View <ArrowUpRight size={14}/></Link></div>)}
+    {loading?<div className="loading-line">Loading operations data…</div>:activeSection==='opportunities'?(rows.length?rows.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.organisation}</span><h3>{x.title}</h3><small>{x.verification_status} · {(x as any).publication_status}</small></div><Link to={'/jobs/'+x.slug} className="text-link">View <ArrowUpRight size={14}/></Link></div>):<EmptyState title="No opportunity records yet." copy="Create a draft and add source evidence before publication." action="Create an opportunity" href="/admin"/>):activeSection==='inquiries'?(inquiries.length?inquiries.map(item=><article className="admin-inbox-card" key={item.id}><div className="admin-inbox-heading"><div><span className="mono">{String(item.inquiry_type||'enquiry').replaceAll('_',' ').toUpperCase()} · {new Date(item.created_at).toLocaleString('en-GB')}</span><h3>{item.name}</h3><p>{item.email}{item.organisation?' · '+item.organisation:''}</p></div><select aria-label={'Status for enquiry from '+item.name} className="admin-status-select" value={item.status} onChange={e=>updateInquiryStatus(item.id,e.target.value)}><option value="new">New</option><option value="in_review">In review</option><option value="responded">Responded</option><option value="closed">Closed</option></select></div><p className="admin-inbox-message">{item.message}</p><a className="text-link" href={'mailto:'+encodeURIComponent(item.email)+'?subject='+encodeURIComponent('Opendora enquiry follow-up')}>Reply by email <ArrowUpRight size={14}/></a></article>):<EmptyState title="No business enquiries yet." copy="New partnership, opportunity and support enquiries will appear here." action="Open the contact page" href="/contact"/>):privacyRequests.length?privacyRequests.map(item=><article className="admin-inbox-card" key={item.id}><div className="admin-inbox-heading"><div><span className="mono">{String(item.request_type||'request').replaceAll('_',' ').toUpperCase()} · {new Date(item.created_at).toLocaleString('en-GB')}</span><h3>{item.requester_name}</h3><p>{item.email}</p></div></div><p className="admin-inbox-message">{item.message}</p><form className="admin-privacy-update" onSubmit={e=>updatePrivacyRequest(e,item.id)}><label>Status<select className="admin-status-select" name="status" defaultValue={item.status}><option value="new">New</option><option value="in_review">In review</option><option value="completed">Completed</option><option value="declined">Declined</option></select></label><label>Response / action notes<textarea name="response_notes" rows={2} maxLength={3000} defaultValue={item.response_notes||''} placeholder="Record identity verification and the action taken. Do not include passwords or sensitive identifiers."/></label><button className="button button-ink">Save request update <Check size={14}/></button></form><p className="form-small">Verify the requester’s identity before disclosing, correcting, exporting or deleting personal information.</p></article>):<EmptyState title="No privacy requests yet." copy="User data-access, correction and deletion requests will appear here." action="View privacy notice" href="/privacy"/>}
   </div>;
 }
 
