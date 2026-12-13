@@ -175,3 +175,177 @@
   .auth-page{padding-left:14px;padding-right:14px}
   .auth-form{padding:18px 13px}
 }
+
+
+/* Opendora Dora companion: small, contextual, movement-aware and quiet by default. */
+.dora-companion{
+  position:fixed;
+  z-index:39;
+  right:clamp(14px,2.8vw,30px);
+  bottom:calc(15px + env(safe-area-inset-bottom,0px));
+  display:flex;
+  align-items:flex-end;
+  justify-content:flex-end;
+  pointer-events:none;
+}
+.dora-trigger{
+  --dora-look-x:0px;
+  --dora-look-y:0px;
+  --dora-scroll-lift:0px;
+  --dora-scroll-tilt:0deg;
+  position:relative;
+  width:62px;
+  height:62px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:var(--ink);
+  pointer-events:auto;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  isolation:isolate;
+}
+.dora-trigger::before{
+  content:'';
+  position:absolute;
+  inset:4px;
+  border:1px solid rgba(24,25,26,.2);
+  border-radius:50%;
+  background:rgba(241,238,231,.9);
+  box-shadow:0 8px 24px rgba(24,25,26,.12);
+  transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .35s;
+}
+.dora-trigger:hover::before,.dora-trigger[aria-expanded="true"]::before{
+  transform:scale(1.06);
+  border-color:rgba(255,23,68,.5);
+  box-shadow:0 10px 28px rgba(24,25,26,.16),0 0 0 5px rgba(255,23,68,.06);
+}
+.dora-trigger:focus-visible{outline:2px solid var(--neon-red);outline-offset:5px}
+.dora-avatar{
+  position:relative;
+  z-index:1;
+  width:60px;
+  height:60px;
+  overflow:visible;
+  filter:drop-shadow(0 5px 5px rgba(24,25,26,.17));
+  animation:dora-float 6.4s ease-in-out infinite;
+  transition:filter .3s;
+}
+.dora-character{
+  transform:translate3d(0,var(--dora-scroll-lift),0) rotate(var(--dora-scroll-tilt));
+  transform-origin:44px 44px;
+  transition:transform .32s cubic-bezier(.2,.8,.2,1);
+}
+.dora-eyes{
+  transform:translate3d(var(--dora-look-x),var(--dora-look-y),0) rotate(var(--dora-look-turn,0deg));
+  transform-origin:43px 40px;
+  transition:transform .18s ease-out;
+}
+.dora-pupil{transform-box:fill-box;transform-origin:center;animation:dora-blink 5.9s ease-in-out infinite}
+.dora-orbit{transform-origin:44px 44px;animation:dora-orbit-drift 18s linear infinite}
+.dora-signal{
+  position:absolute;
+  z-index:2;
+  right:7px;
+  bottom:9px;
+  width:9px;
+  height:9px;
+  border:2px solid var(--paper);
+  border-radius:50%;
+  background:var(--ink);
+  box-shadow:0 0 0 0 rgba(255,23,68,.28);
+  animation:dora-signal-pulse 5.5s ease-out infinite;
+}
+.dora-nameplate{
+  position:absolute;
+  z-index:3;
+  right:65px;
+  top:50%;
+  padding:6px 8px;
+  background:var(--ink);
+  color:var(--paper);
+  font:8px var(--mono);
+  letter-spacing:.12em;
+  opacity:0;
+  transform:translate(5px,-50%);
+  transition:opacity .2s,transform .2s;
+  pointer-events:none;
+}
+.dora-trigger:hover .dora-nameplate,.dora-trigger:focus-visible .dora-nameplate{opacity:1;transform:translate(0,-50%)}
+.dora-panel{
+  position:absolute;
+  right:0;
+  bottom:73px;
+  width:min(290px,calc(100vw - 34px));
+  padding:16px 17px 15px;
+  border:1px solid rgba(24,25,26,.2);
+  background:var(--paper);
+  color:var(--ink);
+  box-shadow:0 18px 54px rgba(24,25,26,.18);
+  transform-origin:bottom right;
+  animation:dora-panel-in .22s cubic-bezier(.2,.8,.2,1) both;
+  pointer-events:auto;
+}
+.dora-panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dora-panel-kicker{font:8px var(--mono);letter-spacing:.1em;color:var(--neon-red-deep)}
+.dora-panel-close{
+  width:26px;
+  height:26px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:1px solid var(--line);
+  background:transparent;
+  color:var(--ink);
+  font-size:19px;
+  line-height:1;
+}
+.dora-panel-close:hover{border-color:var(--neon-red);color:var(--neon-red)}
+.dora-panel h2{
+  margin:14px 0 7px;
+  font-size:24px;
+  line-height:1;
+  letter-spacing:-.065em;
+  font-weight:600;
+}
+.dora-panel p{
+  margin:0;
+  color:#65635d;
+  font-size:11px;
+  line-height:1.58;
+}
+.dora-panel-link{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:14px;
+  padding-top:11px;
+  border-top:1px solid var(--line);
+  color:var(--ink);
+  font-size:10px;
+  font-weight:600;
+  transition:color .2s;
+}
+.dora-panel-link span{color:var(--neon-red);font-size:15px}
+.dora-panel-link:hover{color:var(--neon-red-deep)}
+@keyframes dora-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes dora-orbit-drift{to{transform:rotate(360deg)}}
+@keyframes dora-blink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.16)}}
+@keyframes dora-signal-pulse{0%{box-shadow:0 0 0 0 rgba(255,23,68,.25)}45%,100%{box-shadow:0 0 0 8px rgba(255,23,68,0)}}
+@keyframes dora-panel-in{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:700px){
+  .dora-companion{right:13px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .dora-trigger{width:57px;height:57px}
+  .dora-avatar{width:56px;height:56px}
+  .dora-panel{bottom:67px;width:min(286px,calc(100vw - 30px));padding:15px}
+}
+@media(hover:none){.dora-nameplate{display:none}}
+@media(prefers-reduced-motion:reduce){
+  .dora-avatar,.dora-orbit,.dora-pupil,.dora-signal{animation:none!important}
+  .dora-character,.dora-eyes,.dora-trigger::before{transition:none!important}
+  .dora-panel{animation:none!important}
+}
