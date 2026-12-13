@@ -92,3 +92,8 @@
 @media(max-width:700px){.online-status{display:none}.utc-clock{display:inline-flex;font-size:8px}.topbar-right{gap:10px}.brand-word{max-width:88px;font-size:8px;line-height:1.2}.hero-slide-panel{width:100%;padding:22px}.hero-panel-top{top:18px;left:22px;right:22px}.hero-slide-panel h3{font-size:36px}.hero-open-trigger{right:12px;bottom:12px;padding:10px}.explore-pathways{padding:24px 18px;margin-bottom:58px}.explore-intent-tabs{grid-template-columns:1fr;gap:6px}.explore-intent-tabs button{min-height:64px;flex-direction:row;align-items:center}.explore-intent-tabs button strong{text-align:right}.explore-pathway-detail .button{width:100%}.explore-grid{grid-template-columns:1fr}.explore-card{min-height:245px}.explore-bottom-note{grid-template-columns:1fr;gap:12px;margin-top:60px}.explore-bottom-note .text-link{grid-column:auto}.hero-bottomline{gap:10px}}
 @media(max-width:390px){.utc-clock{font-size:7px}.brand-word{max-width:70px}.menu-trigger{min-width:66px;padding:0 8px}}
 @media(prefers-reduced-motion:reduce){.hero-art-stage,.hero-slide-panel,.explore-pathway-detail{transition:none!important;animation:none!important}}
+
+/* Final layout and status refinements */
+.online-status i{background:var(--neon-red);box-shadow:none}
+.process-row{grid-template-columns:65px 1fr minmax(250px,.7fr)}
+@media(max-width:700px){.process-row{grid-template-columns:35px 1fr}.process-row p{grid-column:2}.process-row>svg{display:none}}
