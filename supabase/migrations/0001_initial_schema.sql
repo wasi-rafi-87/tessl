@@ -205,7 +205,12 @@ create policy "articles_admin_all" on public.articles for all to authenticated u
 drop policy if exists "saved_select_own" on public.saved_opportunities;
 create policy "saved_select_own" on public.saved_opportunities for select to authenticated using (user_id = auth.uid());
 drop policy if exists "saved_insert_own" on public.saved_opportunities;
-create policy "saved_insert_own" on public.saved_opportunities for insert to authenticated with check (user_id = auth.uid());
+create policy "saved_insert_own" on public.saved_opportunities for insert to authenticated with check (
+  user_id = auth.uid() and exists (
+    select 1 from public.opportunities o
+    where o.id = opportunity_id and o.publication_status = 'published'
+  )
+);
 drop policy if exists "saved_delete_own" on public.saved_opportunities;
 create policy "saved_delete_own" on public.saved_opportunities for delete to authenticated using (user_id = auth.uid());
 
@@ -213,7 +218,12 @@ create policy "saved_delete_own" on public.saved_opportunities for delete to aut
 drop policy if exists "applications_select_own" on public.applications;
 create policy "applications_select_own" on public.applications for select to authenticated using (user_id = auth.uid());
 drop policy if exists "applications_insert_own" on public.applications;
-create policy "applications_insert_own" on public.applications for insert to authenticated with check (user_id = auth.uid());
+create policy "applications_insert_own" on public.applications for insert to authenticated with check (
+  user_id = auth.uid() and exists (
+    select 1 from public.opportunities o
+    where o.id = opportunity_id and o.publication_status = 'published'
+  )
+);
 drop policy if exists "applications_update_own" on public.applications;
 create policy "applications_update_own" on public.applications for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 drop policy if exists "applications_delete_own" on public.applications;
@@ -226,6 +236,7 @@ create policy "verification_admin_all" on public.verification_events for all to 
 -- Public enquiries may be submitted, but can only be read/managed by administrators.
 drop policy if exists "inquiries_public_insert" on public.business_inquiries;
 create policy "inquiries_public_insert" on public.business_inquiries for insert to anon, authenticated with check (
+  (user_id is null or user_id = auth.uid()) and
   char_length(trim(name)) >= 2 and
   char_length(trim(email)) >= 5 and
   char_length(trim(message)) >= 20
@@ -235,8 +246,9 @@ create policy "inquiries_admin_all" on public.business_inquiries for all to auth
 
 grant usage on schema public to anon, authenticated;
 grant select on public.opportunities, public.articles to anon, authenticated;
-grant select, update on public.profiles to authenticated;
+grant select on public.profiles to authenticated;
 grant select, insert, delete on public.saved_opportunities to authenticated;
+grant insert, update, delete on public.opportunities, public.articles to authenticated;
 grant select, insert, update, delete on public.applications to authenticated;
 grant insert on public.business_inquiries to anon, authenticated;
 grant select, update, delete on public.business_inquiries to authenticated;

@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness,
-  Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Compass,
-  ExternalLink, FileText, Filter, Globe2, Layers3, LockKeyhole, LogOut, Menu,
-  Search, ShieldCheck, Sparkles, UserRound, X, Zap,
+  Check, ChevronDown, Compass, ExternalLink, Filter, Layers3, LockKeyhole, LogOut,
+  Search, ShieldCheck,
 } from 'lucide-react';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -157,7 +156,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [clock, setClock] = useState('');
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
     setMenuOpen(false);
   }, [location.pathname]);
   useEffect(() => {
@@ -220,6 +219,8 @@ function App() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/join" element={<AuthPage />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -233,7 +234,7 @@ function Kicker({ children }: { children: ReactNode }) {
   return <div className="kicker mono"><i />{children}</div>;
 }
 
-function PageIntro({ eyebrow, title, copy }: { eyebrow: string; title: string; copy: string }) {
+function PageIntro({ eyebrow, title, copy }: { eyebrow: string; title: ReactNode; copy: string }) {
   return <section className="page-intro"><Kicker>{eyebrow}</Kicker><h1>{title}</h1><p>{copy}</p></section>;
 }
 
@@ -330,10 +331,6 @@ function Home() {
   );
 }
 
-function getPreviewOrLive() {
-  return Promise.resolve(demoOpportunities);
-}
-
 function Verification({ status }: { status: Opportunity['verification_status'] }) {
   const label = status === 'verified' ? 'Verified' : status === 'needs_recheck' ? 'Needs rechecking' : 'Unconfirmed';
   return <span className={'verification verification-' + status}><i />{label}</span>;
@@ -376,14 +373,15 @@ function useCatalogue() {
 function Jobs() {
   const { items, loading, error } = useCatalogue();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('');
+  const [searchParams] = useSearchParams();
+  const [category, setCategory] = useState(searchParams.get('category') || '');
   const [country, setCountry] = useState('Bangladesh');
   const [showFilters, setShowFilters] = useState(true);
   const results = useMemo(() => items.filter((x) => {
     const text = [x.title, x.organisation, x.summary, x.category, ...(x.skills || [])].join(' ').toLowerCase();
     const matchesText = !query || text.includes(query.toLowerCase());
     const matchesCategory = !category || x.category === category;
-    const matchesCountry = !country || (x.eligible_countries || []).includes(country) || x.region?.toLowerCase().includes(country.toLowerCase());
+    const matchesCountry = !country || (x.eligible_countries || []).includes(country);
     return matchesText && matchesCategory && matchesCountry;
   }), [items, query, category, country]);
   return <div className="page-wrap">
@@ -401,6 +399,8 @@ function OpportunityDetail() {
   const [item, setItem] = useState<Opportunity | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState('eligibility');
+  const [isSaved, setIsSaved] = useState(false);
+  const [actionMessage, setActionMessage] = useState('');
   const { user } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
@@ -420,12 +420,29 @@ function OpportunityDetail() {
   async function save() {
     if (!user) { navigate('/join'); return; }
     if (!supabase || !item) return;
-    const { data: existing } = await supabase.from('saved_opportunities').select('id').eq('opportunity_id', item.id).maybeSingle();
-    if (existing) await supabase.from('saved_opportunities').delete().eq('id', existing.id);
-    else await supabase.from('saved_opportunities').insert({ opportunity_id: item.id });
+    const { data: existing } = await supabase.from('saved_opportunities').select('id').eq('user_id',user.id).eq('opportunity_id', item.id).maybeSingle();
+    if (existing) {
+      const { error } = await supabase.from('saved_opportunities').delete().eq('id', existing.id);
+      if (error) { setActionMessage('Could not update your saved list. Please retry.'); return; }
+      setIsSaved(false); setActionMessage('Removed from your saved opportunities.');
+    } else {
+      const { error } = await supabase.from('saved_opportunities').insert({ opportunity_id: item.id });
+      if (error) { setActionMessage('Could not save this opportunity. Please retry.'); return; }
+      setIsSaved(true); setActionMessage('Saved to your workspace.');
+    }
   }
+  useEffect(() => {
+    if (!supabase || !user || !item) return;
+    supabase.from('saved_opportunities').select('id').eq('user_id',user.id).eq('opportunity_id',item.id).maybeSingle().then(({data})=>setIsSaved(Boolean(data)));
+  }, [user,item]);
   if (loading) return <div className="page-wrap"><div className="loading-line">Opening the opportunity…</div></div>;
   if (!item) return <div className="page-wrap"><EmptyState title="This opportunity is not available." copy="It may have expired, been archived or moved. Return to the index for current published records." action="Back to opportunities" href="/jobs"/></div>;
+  async function trackApplication() {
+    if (!user) { navigate('/join'); return; }
+    if (!supabase || preview) return;
+    const { error } = await supabase.from('applications').upsert({ opportunity_id:item.id, status:'interested' }, { onConflict:'user_id,opportunity_id', ignoreDuplicates:true });
+    setActionMessage(error ? 'Could not add this opportunity to your tracker.' : 'Added to your application tracker.');
+  }
   const preview = item.id.startsWith('preview-');
   return <div className="detail-page">
     <div className="detail-topline"><Link to="/jobs"><ArrowLeft size={16}/> ALL OPPORTUNITIES</Link><span className="mono">OPPORTUNITY / {item.category.toUpperCase()}</span></div>
@@ -461,23 +478,61 @@ function ArticleDetail() {
 
 function Saved() {
   const { user } = useAuth();
+  const [savedItems, setSavedItems] = useState<any[]>([]);
   const [records, setRecords] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState('interested');
   const [message, setMessage] = useState('');
+  const [tab, setTab] = useState<'saved'|'applications'>('saved');
   useEffect(() => {
     if (!supabase || !user) return;
+    let active = true;
     setLoading(true);
-    supabase.from('applications').select('id,status,notes,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').order('updated_at',{ascending:false}).then(({data,error})=>{setRecords(data||[]);setMessage(error?'Unable to load your application tracker.':'');setLoading(false);});
+    Promise.all([
+      supabase.from('saved_opportunities').select('id,created_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').order('created_at',{ascending:false}),
+      supabase.from('applications').select('id,status,notes,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').order('updated_at',{ascending:false}),
+    ]).then(([savedResult, applicationResult]) => {
+      if (!active) return;
+      setSavedItems(savedResult.data || []);
+      setRecords(applicationResult.data || []);
+      if (savedResult.error || applicationResult.error) setMessage('Some workspace data could not be loaded. Please refresh and try again.');
+      setLoading(false);
+    });
+    return () => { active = false; };
   }, [user]);
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Keep your next<br/><em>moves together.</em></>} copy="Sign in to save opportunities and manage your applications across devices."/><div className="workspace-gate"><LockKeyhole size={36}/><h2>Your workspace is private.</h2><p>Create an account to keep your saved roles, passport and application history together.</p><Link to="/join" className="button button-ink">Create your account <ArrowUpRight size={16}/></Link></div></div>;
   const stages = ['interested','preparing','applied','assessment','interview','accepted','rejected','closed'];
   async function changeStatus(id: string, next: string) {
     if (!supabase) return;
-    await supabase.from('applications').update({status:next,updated_at:new Date().toISOString()}).eq('id',id);
+    const { error } = await supabase.from('applications').update({status:next,updated_at:new Date().toISOString()}).eq('id',id);
+    if (error) { setMessage('The tracker could not be updated. Please retry.'); return; }
     setRecords((all)=>all.map((x)=>x.id===id?{...x,status:next}:x));
+    setMessage('Application stage updated.');
   }
-  return <div className="page-wrap"><PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Every next move,<br/><em>in one place.</em></>} copy="Your opportunities and application stages are private to your account."/><div className="workspace-stats"><div><span className="mono">TRACKED ROLES</span><strong>{records.length}</strong></div><div><span className="mono">IN PROGRESS</span><strong>{records.filter(x=>!['rejected','closed','accepted'].includes(x.status)).length}</strong></div><div><span className="mono">ACCOUNT</span><strong>ACTIVE</strong></div></div>{loading&&<div className="loading-line">Loading your workspace…</div>}{message&&<div className="inline-error">{message}</div>}{records.length?records.map((x)=><div className="tracker-row" key={x.id}><div><span className="mono">{x.opportunity?.organisation||'Opportunity'}</span><h3>{x.opportunity?.title||'Saved opportunity'}</h3><small>{x.opportunity?.category}</small></div><select value={x.status} onChange={(e)=>changeStatus(x.id,e.target.value)}>{stages.map(s=><option key={s} value={s}>{s}</option>)}</select></div>):<EmptyState title="Your tracker is waiting for its first opportunity." copy="Save an opportunity and keep its progress here. We do not apply on your behalf." action="Browse opportunities" href="/jobs"/>}</div>;
+  async function removeSaved(id: string) {
+    if (!supabase) return;
+    const { error } = await supabase.from('saved_opportunities').delete().eq('id',id);
+    if (error) { setMessage('Could not remove this saved opportunity.'); return; }
+    setSavedItems((all)=>all.filter((x)=>x.id!==id));
+  }
+  async function startTracking(opportunityId: string) {
+    if (!supabase) return;
+    const { error } = await supabase.from('applications').upsert(
+      {opportunity_id:opportunityId,status:'interested'},
+      {onConflict:'user_id,opportunity_id',ignoreDuplicates:true}
+    );
+    if (error) { setMessage('Could not add this opportunity to your tracker.'); return; }
+    const { data } = await supabase.from('applications').select('id,status,notes,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').eq('opportunity_id',opportunityId).maybeSingle();
+    if (data) setRecords((all)=>[data,...all.filter(x=>x.id!==data.id)]);
+    setTab('applications');
+    setMessage('Opportunity added to your application tracker.');
+  }
+  return <div className="page-wrap">
+    <PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Every next move,<br/><em>in one place.</em></>} copy="Your saved opportunities and application stages are private to your account and synchronised to your sign-in."/>
+    <div className="workspace-stats"><div><span className="mono">SAVED ROLES</span><strong>{savedItems.length}</strong></div><div><span className="mono">TRACKED ROLES</span><strong>{records.length}</strong></div><div><span className="mono">IN PROGRESS</span><strong>{records.filter(x=>!['rejected','closed','accepted'].includes(x.status)).length}</strong></div></div>
+    <div className="workspace-tabs"><button className={tab==='saved'?'active':''} onClick={()=>setTab('saved')}>Saved opportunities ({savedItems.length})</button><button className={tab==='applications'?'active':''} onClick={()=>setTab('applications')}>Application tracker ({records.length})</button></div>
+    {message&&<div className="form-message">{message}</div>}
+    {loading?<div className="loading-line">Loading your workspace…</div>:tab==='saved'?(savedItems.length?savedItems.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.opportunity?.organisation||'Opportunity'}</span><h3>{x.opportunity?.title||'Saved opportunity'}</h3><small>{x.opportunity?.category} · {x.opportunity?.verification_status}</small></div><div className="tracker-actions"><Link to={'/jobs/'+x.opportunity?.slug} className="text-link">Open <ArrowUpRight size={14}/></Link><button className="clear-button" onClick={()=>removeSaved(x.id)}>Remove</button><button className="button button-line" onClick={()=>x.opportunity?.id&&startTracking(x.opportunity.id)}>Track application</button></div></div>):<EmptyState title="Your saved list is ready for its first opportunity." copy="Save a role from its detail page and it will stay here across devices." action="Browse opportunities" href="/jobs"> </EmptyState>):(records.length?records.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.opportunity?.organisation||'Opportunity'}</span><h3>{x.opportunity?.title||'Saved opportunity'}</h3><small>{x.opportunity?.category}</small></div><select aria-label={'Application status for '+(x.opportunity?.title||'opportunity')} value={x.status} onChange={(e)=>changeStatus(x.id,e.target.value)}>{stages.map(s=><option key={s} value={s}>{s.replace('_',' ')}</option>)}</select></div>):<EmptyState title="Your tracker is waiting for its first application." copy="Add a saved opportunity to your tracker and keep its progress here." action="Browse opportunities" href="/jobs"/>)}
+  </div>;
 }
 
 function Passport() {
@@ -505,10 +560,110 @@ function Admin() {
   const { profile, user } = useAuth();
   const [rows,setRows]=useState<Opportunity[]>([]);
   const [loading,setLoading]=useState(true);
-  useEffect(()=>{if(!supabase||profile?.role!=='admin') {setLoading(false);return;}supabase.from('opportunities').select('*').order('updated_at',{ascending:false}).then(({data})=>{setRows((data as Opportunity[])||[]);setLoading(false);});},[profile]);
+  const [saving,setSaving]=useState(false);
+  const [message,setMessage]=useState('');
+  const [showForm,setShowForm]=useState(false);
+  async function loadRows() {
+    if (!supabase || profile?.role!=='admin') { setLoading(false); return; }
+    const {data,error}=await supabase.from('opportunities').select('*').order('updated_at',{ascending:false});
+    setRows((data as Opportunity[])||[]);
+    if(error)setMessage('Could not load the opportunity index.');
+    setLoading(false);
+  }
+  useEffect(()=>{loadRows();},[profile]);
+  async function saveOpportunity(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if(!supabase||!user)return;
+    const form=e.currentTarget;
+    const fd=new FormData(form);
+    const title=String(fd.get('title')||'').trim();
+    const organisation=String(fd.get('organisation')||'').trim();
+    const sourceUrl=String(fd.get('source_url')||'').trim();
+    const applicationUrl=String(fd.get('application_url')||'').trim();
+    const countries=String(fd.get('eligible_countries')||'').split(',').map(x=>x.trim()).filter(Boolean);
+    const skills=String(fd.get('skills')||'').split(',').map(x=>x.trim()).filter(Boolean);
+    const verifySource=fd.get('verify_source')==='on';
+    const verifyCountry=fd.get('verify_country')==='on';
+    const verifyPay=fd.get('verify_pay')==='on';
+    const evidenceNotes=String(fd.get('evidence_notes')||'').trim();
+    const wantsPublish=fd.get('publication_status')==='published';
+    const fullyChecked=verifySource&&verifyCountry&&verifyPay&&evidenceNotes.length>=20;
+    if(wantsPublish&&!fullyChecked){setMessage('Publishing requires source, eligibility and compensation checks plus review notes. Keep the record as a draft until these are complete.');return;}
+    setSaving(true);setMessage('');
+    const now=new Date().toISOString();
+    const verificationStatus=fullyChecked?'verified':(verifySource?'needs_recheck':'unconfirmed');
+    const payload={
+      slug:String(fd.get('slug')||title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')).slice(0,180),
+      title,organisation,category:String(fd.get('category')||''),
+      work_type:String(fd.get('work_type')||'Not stated'),
+      arrangement:String(fd.get('arrangement')||'Not stated'),
+      summary:String(fd.get('summary')||''),
+      description:String(fd.get('description')||''),
+      region:countries.length?countries.join(', '):'Country eligibility not confirmed',
+      eligible_countries:countries,
+      skills,
+      compensation_min:fd.get('compensation_min')?Number(fd.get('compensation_min')):null,
+      compensation_max:fd.get('compensation_max')?Number(fd.get('compensation_max')):null,
+      currency:String(fd.get('currency')||'')||null,
+      payment_unit:String(fd.get('payment_unit')||'')||null,
+      deadline:String(fd.get('deadline')||'')||null,
+      source_url:sourceUrl,
+      application_url:applicationUrl||null,
+      verification_status:verificationStatus,
+      publication_status:wantsPublish?'published':'draft',
+      last_verified_at:fullyChecked?now:null,
+      published_at:wantsPublish?now:null,
+      created_by:user.id,
+    };
+    const {data,error}=await supabase.from('opportunities').insert(payload).select('id').single();
+    if(error){setSaving(false);setMessage('Could not save the opportunity. Check required fields and try again.');return;}
+    if(fullyChecked){
+      const {error:verificationError}=await supabase.from('verification_events').insert({
+        opportunity_id:data.id,
+        reviewer_id:user.id,
+        result:'verified',
+        checks:{source:verifySource,country_eligibility:verifyCountry,compensation:verifyPay},
+        evidence_notes:evidenceNotes,
+        evidence_url:sourceUrl,
+      });
+      if(verificationError){
+        await supabase.from('opportunities').update({publication_status:'draft',verification_status:'needs_recheck',published_at:null}).eq('id',data.id);
+        setSaving(false);setMessage('The listing was saved as a draft because its verification event could not be recorded.');await loadRows();return;
+      }
+    }
+    setSaving(false);setMessage(wantsPublish?'Opportunity published. Confirm the original source remains live.':'Draft saved to the opportunity index.');
+    form.reset();setShowForm(false);await loadRows();
+  }
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>The operations<br/><em>desk.</em></>} copy="Authenticated administrator access is required."/><Link to="/join" className="button button-ink">Sign in <ArrowUpRight size={16}/></Link></div>;
   if (profile?.role !== 'admin') return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>Restricted<br/><em>workspace.</em></>} copy="This area is available to authorised administrators only."/></div>;
-  return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>Operate the<br/><em>opportunity index.</em></>} copy="Review drafts, check verification status and maintain source quality. Publishing controls are connected only after the database migration is installed."/><div className="workspace-stats"><div><span className="mono">ALL RECORDS</span><strong>{rows.length}</strong></div><div><span className="mono">PUBLISHED</span><strong>{rows.filter(x=>(x as any).publication_status==='published').length}</strong></div><div><span className="mono">NEEDS RECHECK</span><strong>{rows.filter(x=>x.verification_status==='needs_recheck').length}</strong></div></div>{loading?<div className="loading-line">Loading admin records…</div>:rows.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.organisation}</span><h3>{x.title}</h3><small>{x.verification_status} · {(x as any).publication_status}</small></div><Link to={'/jobs/'+x.slug} className="text-link">View <ArrowUpRight size={14}/></Link></div>)}</div>;
+  return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>Operate the<br/><em>opportunity index.</em></>} copy="Create a draft, record verification evidence and publish only when the original source, country eligibility and compensation have been checked."/>
+    <div className="workspace-stats"><div><span className="mono">ALL RECORDS</span><strong>{rows.length}</strong></div><div><span className="mono">PUBLISHED</span><strong>{rows.filter(x=>(x as any).publication_status==='published').length}</strong></div><div><span className="mono">NEEDS RECHECK</span><strong>{rows.filter(x=>x.verification_status==='needs_recheck').length}</strong></div></div>
+    {message&&<div className="form-message">{message}</div>}
+    <div className="admin-toolbar"><button className="button button-ink" onClick={()=>setShowForm(!showForm)}>{showForm?'Close form':'Create opportunity'} <ArrowUpRight size={16}/></button><button className="button button-line" onClick={loadRows}>Refresh index</button></div>
+    {showForm&&<form className="passport-form admin-form" onSubmit={saveOpportunity}>
+      <label>Opportunity title<input name="title" required minLength={4} maxLength={180}/></label>
+      <label>Organisation / platform<input name="organisation" required minLength={2} maxLength={180}/></label>
+      <label>Category<select name="category" required>{categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>
+      <label>Work type<select name="work_type"><option>Project-based</option><option>Contract</option><option>Full-time</option><option>Part-time</option><option>Freelance</option><option>Internship</option><option>Not stated</option></select></label>
+      <label>Arrangement<select name="arrangement"><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Flexible</option><option>Not stated</option></select></label>
+      <label>Eligible countries (comma separated)<input name="eligible_countries" placeholder="Bangladesh, India"/></label>
+      <label className="form-wide">Short summary<input name="summary" required maxLength={500}/></label>
+      <label className="form-wide">Full description<textarea name="description" rows={4}/></label>
+      <label>Skills (comma separated)<input name="skills" placeholder="Research, writing"/></label>
+      <label>Deadline<input name="deadline" type="date"/></label>
+      <label>Minimum compensation<input name="compensation_min" type="number" min="0" step="0.01"/></label>
+      <label>Maximum compensation<input name="compensation_max" type="number" min="0" step="0.01"/></label>
+      <label>Currency<input name="currency" placeholder="USD"/></label>
+      <label>Payment unit<input name="payment_unit" placeholder="hour / task / accepted item"/></label>
+      <label className="form-wide">Original source URL<input name="source_url" type="url" required placeholder="https://official-platform.example/opportunity"/></label>
+      <label className="form-wide">Application URL<input name="application_url" type="url" placeholder="https://official-platform.example/apply"/></label>
+      <div className="form-wide verification-checklist"><span className="mono">VERIFICATION CHECKS</span><label><input name="verify_source" type="checkbox"/> Original source checked</label><label><input name="verify_country" type="checkbox"/> Country eligibility checked</label><label><input name="verify_pay" type="checkbox"/> Compensation and payment unit checked</label></div>
+      <label className="form-wide">Review evidence / notes (minimum 20 characters to verify)<textarea name="evidence_notes" rows={3} placeholder="Describe what was checked and what source evidence supports the decision."/></label>
+      <label>Publication state<select name="publication_status"><option value="draft">Save as draft</option><option value="published">Publish (requires all checks)</option></select></label>
+      <div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save opportunity'} <Check size={15}/></button><span>Publishing a verified record makes it visible to everyone.</span></div>
+    </form>}
+    {loading?<div className="loading-line">Loading admin records…</div>:rows.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.organisation}</span><h3>{x.title}</h3><small>{x.verification_status} · {(x as any).publication_status}</small></div><Link to={'/jobs/'+x.slug} className="text-link">View <ArrowUpRight size={14}/></Link></div>)}
+  </div>;
 }
 
 function AuthPage() {
@@ -553,13 +708,21 @@ function EmptyState({ title, copy, action, href }: { title:string; copy:string; 
   return <div className="empty-state"><div className="empty-mark">OD<span>.</span></div><h2>{title}</h2><p>{copy}</p><Link to={href} className="button button-line">{action} <ArrowUpRight size={15}/></Link></div>;
 }
 
+function Privacy() {
+  return <div className="page-wrap"><PageIntro eyebrow="POLICY / 10" title={<>Your information<br/><em>stays yours.</em></>} copy="A plain-language draft of how The Opportunity Desk handles account and workspace data. Final operator details and jurisdiction-specific terms must be reviewed before public launch."/><div className="legal-copy"><h2>What we collect</h2><p>When you create an account, we store the email address supplied to the authentication provider and the profile details you choose to save, such as country, languages, skills and work preferences.</p><h2>Workspace information</h2><p>Saved opportunities and application stages are linked to your account so they can be used across devices. Partner enquiry forms store the contact information and message you submit.</p><h2>How we use it</h2><p>We use this information to operate your account, save your preferences, manage your application tracker, respond to enquiries, protect the service and improve product reliability.</p><h2>Sharing and third parties</h2><p>We do not sell personal application histories. Authentication and database hosting are provided by configured infrastructure providers. The desk does not submit job applications or send your passport to employers on your behalf.</p><h2>Your choices</h2><p>You can update profile information. A production launch must include a working data export and account deletion process. Until those controls are implemented and tested, do not submit sensitive personal information.</p><h2>Contact</h2><p>Use the contact page to submit a privacy or data request. The final public policy must identify the operating entity, contact details, applicable law and effective date before launch.</p><div className="policy-draft">POLICY DRAFT · NOT FINAL LEGAL ADVICE</div></div></div>;
+}
+
+function Terms() {
+  return <div className="page-wrap"><PageIntro eyebrow="POLICY / 11" title={<>Clear terms.<br/><em>Honest limits.</em></>} copy="A draft service outline. The operator, governing law, business address and final user terms must be confirmed before public launch."/><div className="legal-copy"><h2>What the desk does</h2><p>The Opportunity Desk publishes opportunity information and practical guides to help visitors understand AI-related work. It may link to original employer or platform pages.</p><h2>Independent sources</h2><p>Employers and platforms control their vacancies, eligibility, assessments, compensation and application processes. Information can change after it is checked. Always verify current terms at the original source.</p><h2>No employment or income guarantee</h2><p>The desk does not guarantee hiring, platform acceptance, paid work, earnings or the availability of any opportunity. It is not an employer, recruitment agency, payroll provider or legal adviser.</p><h2>Fair use</h2><p>Do not misuse the service, attempt to access another person's workspace, submit unlawful or misleading content, or copy confidential material into the desk.</p><h2>External websites</h2><p>Links to employer and platform websites are provided for convenience. Those sites have their own terms, policies and data practices.</p><h2>Changes and contact</h2><p>Final terms must identify the operator and governing jurisdiction and define complaints, liability, suspension, account termination and dispute handling. Contact the desk for questions or corrections.</p><div className="policy-draft">TERMS DRAFT · REQUIRES OPERATOR AND LEGAL REVIEW</div></div></div>;
+}
+
 function NotFound() {
   return <div className="page-wrap"><PageIntro eyebrow="404 / NOT HERE" title={<>This page<br/><em>has moved.</em></>} copy="Return to the desk and continue exploring."/><Link to="/" className="button button-ink">Back home <ArrowUpRight size={16}/></Link></div>;
 }
 
 function Footer() {
   const { user, signOut } = useAuth();
-  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark">OD<span>.</span></span><span className="brand-word">THE OPPORTUNITY DESK</span></Link><p>Work intelligence for the AI economy. Discover opportunities with their sources and conditions attached.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL WORK</span></div><div className="footer-col"><span className="mono">THE DESK</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join the desk</Link>}<Link to="/trust">Trust & verification</Link><Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} THE OPPORTUNITY DESK</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span>PRIVACY · TERMS · CONTACT</span></div></footer>;
+  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark">OD<span>.</span></span><span className="brand-word">THE OPPORTUNITY DESK</span></Link><p>Work intelligence for the AI economy. Discover opportunities with their sources and conditions attached.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL WORK</span></div><div className="footer-col"><span className="mono">THE DESK</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join the desk</Link>}<Link to="/trust">Trust & verification</Link><Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} THE OPPORTUNITY DESK</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
 }
 
 export default App;
