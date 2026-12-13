@@ -1,3 +1,7 @@
+-- Supabase Data API exposure note:
+-- Supabase projects may require explicitly exposing public tables in
+-- Dashboard > Integrations > Data API. Grants define role privileges; RLS
+-- defines row-level access. Never expose service_role or secret keys in a browser.
 -- Opendora: initial schema and row-level security.
 -- Apply through the Supabase SQL editor. Never expose the service-role key to the browser.
 
@@ -50,7 +54,7 @@ begin
      and coalesce(new.raw_user_meta_data ->> 'privacy_consent_at','') <> '' then
     insert into public.consent_records (user_id, consent_type, version, accepted_at)
     values (new.id, 'privacy_notice', new.raw_user_meta_data ->> 'privacy_notice_version',
-            (new.raw_user_meta_data ->> 'privacy_consent_at')::timestamptz)
+            now())
     on conflict (user_id, consent_type, version) do nothing;
   end if;
 
@@ -58,7 +62,7 @@ begin
      and coalesce(new.raw_user_meta_data ->> 'terms_accepted_at','') <> '' then
     insert into public.consent_records (user_id, consent_type, version, accepted_at)
     values (new.id, 'terms', new.raw_user_meta_data ->> 'terms_version',
-            (new.raw_user_meta_data ->> 'terms_accepted_at')::timestamptz)
+            now())
     on conflict (user_id, consent_type, version) do nothing;
   end if;
   return new;

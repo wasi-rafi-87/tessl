@@ -6,7 +6,7 @@
 insert into public.opportunities (
   slug,title,organisation,category,work_type,arrangement,summary,description,region,
   eligible_countries,skills,compensation_min,compensation_max,currency,payment_unit,
-  source_url,application_url,verification_status,publication_status,last_verified_at
+  source_url,application_url,verification_status,publication_status,last_verified_at,published_at
 ) values
 (
   'crowdgen-poliwag-bengali-bangladesh',
@@ -22,7 +22,7 @@ insert into public.opportunities (
   array['Bengali transcription','Accurate Bengali spelling','Audio annotation','Timestamping','Speaker identification','English reading comprehension'],
   24.50,24.50,'USD','Per audio hour of accepted recording; not per hour worked',
   'https://crowdgen.com/poliwag-bn-bd/','https://crowdgen.com/poliwag-bn-bd/',
-  'needs_recheck','published','2026-12-13T00:00:00Z'
+  'needs_recheck','published','2026-12-13T00:00:00Z','2026-12-13T00:00:00Z'
 ),
 (
   'lilt-ai-training-contributor-bengali-bangladesh',
@@ -39,7 +39,7 @@ insert into public.opportunities (
   null,null,null,'Rate not stated on source; request project-specific terms',
   'https://jobs.ashbyhq.com/lilt-production/39468a5c-f1c3-4423-8272-de9e9cc1f2ab?departmentId=156e4322-f88d-4973-beb8-a8d6799f0926',
   'https://jobs.ashbyhq.com/lilt-production/39468a5c-f1c3-4423-8272-de9e9cc1f2ab?departmentId=156e4322-f88d-4973-beb8-a8d6799f0926',
-  'needs_recheck','published','2026-12-13T00:00:00Z'
+  'needs_recheck','published','2026-12-13T00:00:00Z','2026-12-13T00:00:00Z'
 ),
 (
   'lilt-bengali-subject-matter-expert-remote',
@@ -56,7 +56,7 @@ insert into public.opportunities (
   null,null,null,'Rate not stated on source; confirm before accepting a project',
   'https://jobs.ashbyhq.com/lilt-production/07ad59fe-bbdd-451d-8b51-754fb274c036',
   'https://jobs.ashbyhq.com/lilt-production/07ad59fe-bbdd-451d-8b51-754fb274c036',
-  'needs_recheck','published','2026-12-13T00:00:00Z'
+  'needs_recheck','published','2026-12-13T00:00:00Z','2026-12-13T00:00:00Z'
 ),
 (
   'welo-data-ai-trainers-network-bengali',
@@ -73,7 +73,7 @@ insert into public.opportunities (
   null,null,null,'Not stated; project terms and pay are provided only if matched to a project',
   'https://jobs.lever.co/weloglobal/622bd924-7c24-42dc-9f31-8a4c54d84138',
   'https://jobs.lever.co/weloglobal/622bd924-7c24-42dc-9f31-8a4c54d84138',
-  'needs_recheck','published','2026-12-13T00:00:00Z'
+  'needs_recheck','published','2026-12-13T00:00:00Z','2026-12-13T00:00:00Z'
 )
 on conflict (slug) do update set
   title=excluded.title,organisation=excluded.organisation,category=excluded.category,
@@ -82,4 +82,25 @@ on conflict (slug) do update set
   skills=excluded.skills,compensation_min=excluded.compensation_min,compensation_max=excluded.compensation_max,
   currency=excluded.currency,payment_unit=excluded.payment_unit,source_url=excluded.source_url,
   application_url=excluded.application_url,verification_status=excluded.verification_status,
-  publication_status=excluded.publication_status,last_verified_at=excluded.last_verified_at,updated_at=now();
+  publication_status=excluded.publication_status,last_verified_at=excluded.last_verified_at,published_at=excluded.published_at,updated_at=now();
+
+-- Preserve an evidence record for each first-release listing. Compensation remains
+-- unchecked where the source does not disclose a numeric rate or a complete payment unit.
+insert into public.verification_events (opportunity_id,reviewer_id,result,checks,evidence_notes,evidence_url)
+select id,null,'needs_recheck',
+       '{"source":true,"country_eligibility":true,"compensation":false}'::jsonb,
+       'Official source and stated country conditions reviewed for the first release. Current intake, task access, and/or complete compensation terms require a final recheck with the provider.',
+       source_url
+from public.opportunities
+where slug in (
+  'crowdgen-poliwag-bengali-bangladesh',
+  'lilt-ai-training-contributor-bengali-bangladesh',
+  'lilt-bengali-subject-matter-expert-remote',
+  'welo-data-ai-trainers-network-bengali'
+)
+and not exists (
+  select 1 from public.verification_events e
+  where e.opportunity_id = opportunities.id
+    and e.result = 'needs_recheck'
+    and e.evidence_notes like 'Official source and stated country conditions reviewed for the first release%'
+);

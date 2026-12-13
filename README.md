@@ -6,7 +6,7 @@ A Bangladesh-first AI-work discovery, verification and application-management pl
 
 Opendora helps people discover real AI-work opportunities, understand country eligibility and compensation conditions, and manage their applications. It links users to the original employer or platform. It does not promise employment, acceptance or income.
 
-The visual direction is an original editorial interpretation of immersive product storytelling: oversized typography, warm orange/ink palette, large abstract opportunity artwork, scroll-led reveals, full-screen navigation, expandable information and horizontal related-content rails. Third-party brand assets, copy and proprietary artwork are not reused.
+The visual direction is an original editorial interpretation of immersive product storytelling: oversized typography, neon-red/ink palette, large abstract opportunity artwork, scroll-led reveals, full-screen navigation, expandable information and horizontal related-content rails. Third-party brand assets, copy and proprietary artwork are not reused.
 
 ## Stack
 
@@ -21,7 +21,7 @@ The visual direction is an original editorial interpretation of immersive produc
 1. Install Node.js 22 or newer.
 2. Run npm install.
 3. Copy .env.example to .env.local.
-4. Add the Supabase project URL and public anon/publishable key.
+4. Add the Supabase project URL and public publishable key.
 5. Run the SQL migration in supabase/migrations/0001_initial_schema.sql using the Supabase SQL editor.
 6. Run npm run dev.
 
@@ -29,9 +29,9 @@ Never place a Supabase service-role key in browser variables or commit credentia
 
 ## Supabase configuration
 
-Required client variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+Required client variables: VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (legacy VITE_SUPABASE_ANON_KEY is also accepted).
 
-The migration creates profiles, opportunities, articles, saved opportunities, application tracking, verification events and business enquiries. Row Level Security is enabled. Public visitors can read only published opportunities and articles. Users can access only their own profile, saved opportunities and applications. Administrator privileges are managed outside the public signup flow.
+The migration creates profiles, opportunities, articles, saved opportunities, application tracking, verification evidence, business enquiries, consent receipts and data-subject requests. Row Level Security is enabled. Public visitors can read only published opportunities and articles. Users can access only their own profile, saved opportunities and applications. Administrator privileges are managed outside the public signup flow.
 
 ### Creating the first administrator
 
@@ -57,4 +57,4 @@ A listing is not considered verified merely because it exists. Published records
 - [ ] Production hosting and custom domain approved
 - [ ] Backup and restore plan enabled before handling business-critical user data
 
-The first month can be developed within free allowances, but free services have quotas and availability limitations. A public paid service should not rely on a free database without a backup and continuity plan.
+The first-release inventory seed is in supabase/seed/first_version_inventory.sql. It contains source-linked records marked Needs rechecking; it does not assert that task intake is currently open or that all rates are disclosed. Supabase Data API exposure must be checked after project creation. A production operator must configure backups, data export, deletion procedures and incident handling before collecting real personal data.

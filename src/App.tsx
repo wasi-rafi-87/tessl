@@ -37,75 +37,61 @@ type Opportunity = {
   last_verified_at: string | null;
 };
 
-const demoOpportunities: Opportunity[] = [
+const initialOpportunities: Opportunity[] = [
   {
-    id: 'preview-01',
-    slug: 'bengali-language-evaluation-preview',
-    title: 'Bengali language evaluation',
-    organisation: 'Illustrative example',
-    category: 'Language & localisation',
-    work_type: 'Project-based',
-    arrangement: 'Remote',
-    summary: 'A sample of how a multilingual evaluation opportunity will be presented.',
-    description: 'This is an interface example only. It is not an active vacancy, confirmed employer project or application opportunity.',
-    region: 'Country eligibility not yet confirmed',
-    eligible_countries: [],
-    skills: ['Bengali', 'Language judgement', 'Quality review'],
-    compensation_min: null,
-    compensation_max: null,
-    currency: null,
-    payment_unit: null,
-    deadline: null,
-    source_url: '',
-    application_url: '',
-    verification_status: 'unconfirmed',
-    last_verified_at: null,
+    id: 'seed-crowdgen-poliwag-bn-bd', slug: 'crowdgen-poliwag-bengali-bangladesh',
+    title: 'Project Poliwag – Bengali Transcription Specialist', organisation: 'CrowdGen by Appen',
+    category: 'Language & localisation', work_type: 'Project-based', arrangement: 'Remote',
+    summary: 'Transcribe Bengali-Bangladesh audio with exact wording, timestamps, speaker labels and non-speech markers.',
+    description: 'CrowdGen lists this project for contributors currently residing in Bangladesh. The source states USD 24.50 per hour of accepted audio, not per hour of elapsed contributor work. Tasks include verbatim transcription with hesitations, repetitions and incomplete speech, plus timestamps, speaker labels and non-speech markers. The source asks for Bengali fluency and accurate spelling, previous transcription or audio-data experience, English reading comprehension, a PC, laptop or iPad, and reliable internet. Confirm current intake, qualification access, actual task volume and available payout methods in your CrowdGen account before relying on the opportunity.',
+    region: 'Bangladesh residents only', eligible_countries: ['Bangladesh'],
+    skills: ['Bengali transcription','Accurate Bengali spelling','Audio annotation','Timestamping','Speaker identification','English reading comprehension'],
+    compensation_min: 24.50, compensation_max: 24.50, currency: 'USD',
+    payment_unit: 'Per hour of accepted audio; not per hour worked', deadline: null,
+    source_url: 'https://crowdgen.com/poliwag-bn-bd/', application_url: 'https://crowdgen.com/poliwag-bn-bd/',
+    verification_status: 'needs_recheck', last_verified_at: '2026-12-13T00:00:00Z',
   },
   {
-    id: 'preview-02',
-    slug: 'ai-response-quality-preview',
-    title: 'AI response quality review',
-    organisation: 'Illustrative example',
-    category: 'AI evaluation & RLHF',
-    work_type: 'Contract',
-    arrangement: 'Remote',
-    summary: 'A sample listing format for rubric-based review and quality assessment work.',
-    description: 'This is a sample content record for demonstrating the product. No employer, pay rate or current vacancy is represented.',
-    region: 'Eligibility varies by platform',
-    eligible_countries: [],
-    skills: ['Evaluation', 'Research', 'Writing'],
-    compensation_min: null,
-    compensation_max: null,
-    currency: null,
-    payment_unit: null,
-    deadline: null,
-    source_url: '',
-    application_url: '',
-    verification_status: 'unconfirmed',
-    last_verified_at: null,
+    id: 'seed-lilt-ai-training-bengali-bd', slug: 'lilt-ai-training-contributor-bengali-bangladesh',
+    title: 'AI Training Contributor – Bengali (Bangladesh)', organisation: 'LILT',
+    category: 'AI evaluation & RLHF', work_type: 'Contract', arrangement: 'Remote',
+    summary: 'Review and improve AI-generated text and multimedia using native Bengali judgement and strong English.',
+    description: 'LILT lists this contract contributor opportunity as Bangladesh remote. Tasks may include evaluating prompts and AI-generated outputs, reviewing and correcting text, assessing multimedia, contributing voice recordings and producing structured annotations. The listing asks for native Bengali fluency, strong English, consistent guideline-following and attention to detail; previous AI review or annotation experience is preferred. Task availability fluctuates. Most assignments require at least 2 hours per day or 10 hours per week. No numeric rate is stated on the source. Confirm current intake, project-specific pay, schedule and contract terms before accepting.',
+    region: 'Bangladesh (remote; project availability varies)', eligible_countries: ['Bangladesh'],
+    skills: ['Native Bengali','Professional English','AI response evaluation','Text review','Multimedia annotation','Quality assurance'],
+    compensation_min: null, compensation_max: null, currency: null,
+    payment_unit: 'Rate not stated; request project-specific terms', deadline: null,
+    source_url: 'https://jobs.ashbyhq.com/lilt-production/39468a5c-f1c3-4423-8272-de9e9cc1f2ab?departmentId=156e4322-f88d-4973-beb8-a8d6799f0926',
+    application_url: 'https://jobs.ashbyhq.com/lilt-production/39468a5c-f1c3-4423-8272-de9e9cc1f2ab?departmentId=156e4322-f88d-4973-beb8-a8d6799f0926',
+    verification_status: 'needs_recheck', last_verified_at: '2026-12-13T00:00:00Z',
   },
   {
-    id: 'preview-03',
-    slug: 'data-quality-review-preview',
-    title: 'Multilingual data quality review',
-    organisation: 'Illustrative example',
-    category: 'Data annotation',
-    work_type: 'Project-based',
-    arrangement: 'Remote',
-    summary: 'A sample of how language, quality and work-condition fields will appear.',
-    description: 'This is an illustrative interface record only. Actual requirements and availability must be checked against a live source.',
-    region: 'Country eligibility not yet confirmed',
-    eligible_countries: [],
-    skills: ['Quality assurance', 'Attention to detail', 'Language'],
-    compensation_min: null,
-    compensation_max: null,
-    currency: null,
-    payment_unit: null,
-    deadline: null,
-    source_url: '',
-    application_url: '',
-    verification_status: 'unconfirmed',
-    last_verified_at: null,
+    id: 'seed-lilt-bengali-sme', slug: 'lilt-bengali-subject-matter-expert-remote',
+    title: 'Subject Matter Expert – Quantative, Scientific or Corporate Domains (Bengali)', organisation: 'LILT',
+    category: 'Expert projects', work_type: 'Contract', arrangement: 'Remote',
+    summary: 'Bengali-language AI benchmarking and response-review work for experienced domain specialists.',
+    description: 'LILT lists Bangladesh and India as remote locations. The opportunity seeks native-level Bengali and professional English plus 5+ years of demonstrable experience in a relevant specialist domain. Areas listed include quantitative and technical work (software engineering, mathematics, robotics), scientific and regulatory domains (healthcare, natural sciences, manufacturing), and corporate or creative work (finance, media and office workflows). Assignments may involve scenario design, evaluation-rubric adaptation and factual or operational review of AI and human responses. The source describes a specialised SME profile and sandbox or code-verification capability where relevant. Confirm your exact domain fit, current project availability and rate directly with LILT. No numeric rate is stated.',
+    region: 'Bangladesh and India (remote; onboarding is location-specific)', eligible_countries: ['Bangladesh','India'],
+    skills: ['Native Bengali','Professional English','5+ years relevant domain experience','AI benchmarking','Rubric design','Subject-matter review','Sandbox or code verification where required'],
+    compensation_min: null, compensation_max: null, currency: null,
+    payment_unit: 'Rate not stated; confirm before accepting a project', deadline: null,
+    source_url: 'https://jobs.ashbyhq.com/lilt-production/07ad59fe-bbdd-451d-8b51-754fb274c036',
+    application_url: 'https://jobs.ashbyhq.com/lilt-production/07ad59fe-bbdd-451d-8b51-754fb274c036',
+    verification_status: 'needs_recheck', last_verified_at: '2026-12-13T00:00:00Z',
+  },
+  {
+    id: 'seed-welo-bengali-talent-network', slug: 'welo-data-ai-trainers-network-bengali',
+    title: 'AI Trainers Network – Bengali (Talent Pool)', organisation: 'Welo Data (Welocalize)',
+    category: 'Language & localisation', work_type: 'Freelance talent network (not an active vacancy)', arrangement: 'Remote',
+    summary: 'Join Welo Data’s Bengali contributor network for possible future annotation, evaluation and prompt-creation projects.',
+    description: 'This is a general contributor-network application, not an active job opening. The source states that applicants may be based in Bangladesh or India and should have native or near-native Bengali and English proficiency. Potential work includes text, image and audio annotation, search or chatbot evaluation, prompt creation and cultural-language review. Project scope, timeline, compensation and availability are provided only if a specific project matches your profile. Registration does not guarantee work.',
+    region: 'Bangladesh and India (talent-network registration)', eligible_countries: ['Bangladesh','India'],
+    skills: ['Native or near-native Bengali','English proficiency','Text and audio annotation','AI response evaluation','Prompt creation','Cultural localisation'],
+    compensation_min: null, compensation_max: null, currency: null,
+    payment_unit: 'Not stated; project terms and pay are provided only if matched', deadline: null,
+    source_url: 'https://jobs.lever.co/weloglobal/622bd924-7c24-42dc-9f31-8a4c54d84138',
+    application_url: 'https://jobs.lever.co/weloglobal/622bd924-7c24-42dc-9f31-8a4c54d84138',
+    verification_status: 'needs_recheck', last_verified_at: '2026-12-13T00:00:00Z',
   },
 ];
 
@@ -249,7 +235,7 @@ function Home() {
     let active = true;
     async function load() {
       if (!supabase) {
-        setOpportunities(demoOpportunities);
+        setOpportunities(initialOpportunities);
         setLoading(false);
         return;
       }
@@ -259,7 +245,7 @@ function Home() {
     load();
     return () => { active = false; };
   }, []);
-  const isPreview = !isSupabaseConfigured;
+  const isLocalCatalogue = !isSupabaseConfigured;
   return (
     <>
       <section className="hero section-pad">
@@ -326,7 +312,7 @@ function Home() {
 
       <section className="section-pad listings-section" data-reveal>
         <div className="section-head"><div><Kicker>04 — THE OPPORTUNITY INDEX</Kicker><h2>Find work worth<br /><em>a closer look.</em></h2></div><Link to="/jobs" className="text-link">Open the index <ArrowUpRight size={15}/></Link></div>
-        {isPreview && <div className="preview-banner"><span className="mono">ILLUSTRATIVE RECORDS</span><p>Illustrative records only. These are not live vacancies and do not accept applications.</p></div>}
+        {isLocalCatalogue && <div className="preview-banner"><span className="mono">FIRST-RELEASE CATALOGUE · 13 DEC 2026</span><p>These source-linked records are published with “Needs rechecking” status. Confirm current intake, country conditions and payment directly with each provider before applying. This catalogue is awaiting its live database connection.</p></div>}
         {loading ? <div className="loading-line">Loading the published catalogue…</div> : opportunities.length ? <div className="opportunity-grid">{opportunities.map((item) => <OpportunityCard key={item.id} item={item} />)}</div> : <EmptyState title="The first verified opportunities are being prepared." copy="The catalogue will show listings only after their original source, country eligibility and key conditions have been checked." action="Explore the work categories" href="/explore" />}
       </section>
 
@@ -352,7 +338,7 @@ function Verification({ status }: { status: Opportunity['verification_status'] }
 }
 
 function OpportunityCard({ item }: { item: Opportunity }) {
-  const preview = item.id.startsWith('preview-');
+  const preview = false;
   return <article className="opportunity-card" data-reveal>
     <div className="opportunity-card-top"><span className="mono">{item.category}</span><Verification status={item.verification_status}/></div>
     <div className="opportunity-card-main"><span className="mono card-org">{item.organisation}</span><Link to={'/jobs/' + item.slug} className="opportunity-title">{item.title}</Link><p>{item.summary}</p></div>
@@ -369,7 +355,7 @@ function useCatalogue() {
     let active = true;
     async function load() {
       if (!supabase) {
-        setItems(demoOpportunities);
+        setItems(initialOpportunities);
         setLoading(false);
         return;
       }
@@ -403,7 +389,7 @@ function Jobs() {
     <PageIntro eyebrow="THE OPPORTUNITY INDEX / 01" title={<>An open view<br/><em>of AI work.</em></>} copy="Explore opportunities with their sources and conditions attached. Country eligibility is shown only when the original terms support it." />
     <div className="catalogue-toolbar"><div className="catalogue-result mono">{loading ? 'CHECKING THE INDEX…' : results.length + ' RECORDS IN THIS VIEW'}</div><button className="filter-toggle" onClick={() => setShowFilters(!showFilters)}><Filter size={16}/> {showFilters ? 'Hide filters' : 'Show filters'}</button></div>
     {showFilters && <div className="filter-panel"><label className="search-control"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles, skills, organisations…"/></label><select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{categories.map((x) => <option key={x.name}>{x.name}</option>)}</select><select value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Any country</option><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>United States</option><option>United Kingdom</option></select><button className="clear-button" onClick={() => {setQuery('');setCategory('');setCountry('');}}>Clear</button></div>}
-    {!isSupabaseConfigured && <div className="preview-banner"><span className="mono">SAMPLE LISTINGS</span><p>Sample records are shown for layout reference only. Live opportunities will appear after the database and source-verification workflow are connected.</p></div>}
+    {!isSupabaseConfigured && <div className="preview-banner"><span className="mono">CURATED FIRST RELEASE · LIVE INTAKE NOT GUARANTEED</span><p>These are real source-linked listings and a clearly labelled talent network, not mock openings. “Needs rechecking” means you must confirm current intake and terms with the original provider before applying.</p></div>}
     {error && <div className="inline-error">{error}</div>}
     {loading ? <div className="loading-line">Loading opportunities…</div> : results.length ? <div className="opportunity-grid">{results.map((item) => <OpportunityCard key={item.id} item={item}/>)}</div> : <EmptyState title="No published opportunities match these filters." copy="Try a broader search or clear your filters. We publish only opportunities with a traceable source." action="Clear filters" href="/jobs" />}
   </div>;
@@ -422,7 +408,7 @@ function OpportunityDetail() {
     let active = true;
     async function load() {
       if (!supabase) {
-        const found = demoOpportunities.find((x) => x.slug === slug) || null;
+        const found = initialOpportunities.find((x) => x.slug === slug) || null;
         if (active) { setItem(found); setLoading(false); }
         return;
       }
@@ -433,8 +419,8 @@ function OpportunityDetail() {
     return () => { active = false; };
   }, [slug]);
   async function save() {
+    if (!supabase || !item) { setActionMessage('Account storage is not connected yet. You can still open the original source and apply directly.'); return; }
     if (!user) { navigate('/join'); return; }
-    if (!supabase || !item) return;
     const { data: existing } = await supabase.from('saved_opportunities').select('id').eq('user_id',user.id).eq('opportunity_id', item.id).maybeSingle();
     if (existing) {
       const { error } = await supabase.from('saved_opportunities').delete().eq('id', existing.id);
@@ -452,7 +438,7 @@ function OpportunityDetail() {
   }, [user,item]);
   if (loading) return <div className="page-wrap"><div className="loading-line">Opening the opportunity…</div></div>;
   if (!item) return <div className="page-wrap"><EmptyState title="This opportunity is not available." copy="It may have expired, been archived or moved. Return to the index for current published records." action="Back to opportunities" href="/jobs"/></div>;
-  const preview = item.id.startsWith('preview-');
+  const preview = false;
   async function trackApplication() {
     if (!user) { navigate('/join'); return; }
     if (!supabase || preview || !item) return;
@@ -461,7 +447,7 @@ function OpportunityDetail() {
   }
   return <div className="detail-page">
     <div className="detail-topline"><Link to="/jobs"><ArrowLeft size={16}/> ALL OPPORTUNITIES</Link><span className="mono">OPPORTUNITY / {item.category.toUpperCase()}</span></div>
-    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{item.application_url && !preview ? <a className="button button-line" href={item.application_url} target="_blank" rel="noreferrer">Continue to original application <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
+    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{item.application_url && !preview ? <a className="button button-line" href={item.application_url} target="_blank" rel="noreferrer">Continue to original application <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
     {preview && <div className="preview-banner detail-preview"><span className="mono">ILLUSTRATIVE EXAMPLE</span><p>This is not a real vacancy. No employer or application route has been verified.</p></div>}
     <section className="detail-info section-pad"><div className="detail-info-heading"><Kicker>THE INFORMATION THAT MATTERS</Kicker><h2>Know before<br/><em>you commit.</em></h2></div><div className="detail-accordions">
       {[
