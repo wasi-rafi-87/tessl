@@ -779,7 +779,7 @@ function Admin() {
     const wantsPublish=publicationStatus==='published';
     const sourceAndEligibilityChecked=verifySource&&verifyCountry&&evidenceNotes.length>=20;
     const fullyChecked=sourceAndEligibilityChecked&&verifyPay;
-    if(wantsPublish&&!sourceAndEligibilityChecked&&!editingId){
+    if(wantsPublish&&!sourceAndEligibilityChecked&&(!editingId||editingOpportunity?.publication_status!=='published')){
       setMessage('A new public listing requires a checked original source, confirmed country eligibility and review evidence of at least 20 characters. Keep it as a draft until these checks are complete.');
       return;
     }
@@ -905,9 +905,10 @@ function Admin() {
 
   async function archiveOpportunity(item:Opportunity) {
     if(!supabase)return;
-    const {error}=await supabase.from('opportunities').update({publication_status:'archived',show_on_homepage:false,is_featured:false}).eq('id',item.id);
+    if(!window.confirm('Archive this opportunity? It will disappear from the public index but remain available to restore from the admin editor.'))return;
+    const {error}=await supabase.from('opportunities').update({publication_status:'archived',show_on_homepage:false,is_featured:false,published_at:null}).eq('id',item.id);
     if(error){setMessage('Could not archive this opportunity. Please retry.');return;}
-    setRows(current=>current.map(row=>row.id===item.id?{...row,publication_status:'archived',show_on_homepage:false,is_featured:false}:row));
+    setRows(current=>current.map(row=>row.id===item.id?{...row,publication_status:'archived',show_on_homepage:false,is_featured:false,published_at:null}:row));
     setMessage('Opportunity archived. You can edit it later and publish it again.');
   }
 
