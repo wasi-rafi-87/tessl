@@ -10,8 +10,9 @@
 - Add four private, browser-only self-assessments: eligibility, skills readiness, application readiness and payment readiness.
 - Add progress, one-question-at-a-time navigation, scoring, contextual next-step guidance and retake.
 - Keep assessment responses out of Supabase. They are held only in component state and are not persisted.
-- Add assessment calculation tests.
+- Add assessment calculation and rendered-screen tests covering the four entry points, answer gating, question navigation and hard eligibility stop conditions.
 - Add failure handling for catalogue, opportunity, workspace, auth bootstrap, passport and contact requests.
+- Add an admin operations inbox for business enquiries and privacy/data-rights requests, including status updates, response notes and an identity-verification guard before marking a privacy request completed.
 - Restore the four source-linked first-release opportunity records and their evidence rows in the production database. All four remain marked **Needs rechecking**.
 - Provision the verified Opendora owner profile as the initial administrator.
 - Add missing foreign-key indexes to the production database and preserve their SQL migration in this repository.
@@ -49,10 +50,11 @@ These cannot be honestly marked complete by a successful code build alone:
 - Supabase security/performance/health advisors were run.
 - Production Vercel environment variable names and scopes were inspected without decrypting credentials.
 - Production Vercel deployment was READY and the canonical `opendora.vercel.app` alias mapped to it at the start of this audit.
-- GitHub Actions had successful CI and build runs for the previously deployed Dora change.
-- The assessment feature is isolated on `feature/opendora-assessments-launch-audit`; this branch must pass its own lint, test and build checks before merging.
-- A manual visual browser pass was not available in this environment.
+- GitHub Actions passed lint, all Vitest tests (including rendered assessment flows), and the Vite production build on the assessment branch.
+- Vercel built the latest assessment branch commit successfully and marked its preview deployment READY.
+- The PR remains open against `opportunity-desk/launch-mvp`; the current public production alias still points to the earlier production deployment.
+- A manual visual browser pass was not possible because preview deployments are protected by Vercel team SSO. The preview is available to an authorised team member.
 
 ## Release status
 
-**Technical implementation in progress. Not yet commercially launch-ready.** The remaining gates above require actual provider/domain/legal/operational configuration and successful user-path testing.
+**Assessment and admin workflow implementation complete on the preview branch; not yet commercially launch-ready.** Production has not been switched to this branch. The remaining gates above require actual provider/domain/legal/operational configuration and an authorised visual browser pass.
