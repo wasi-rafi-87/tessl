@@ -57,29 +57,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     let active = true;
-    client.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setLoading(false);
-      if (data.session?.user) {
-        client
-          .from('profiles')
-          .select('id,full_name,country,languages,skills,experience,work_preferences,role')
-          .eq('id', data.session.user.id)
-          .maybeSingle()
-          .then(({ data: row }) => {
+    void (async () => {
+      try {
+        const { data } = await client.auth.getSession();
+        if (!active) return;
+        setSession(data.session);
+        setLoading(false);
+        if (data.session?.user) {
+          try {
+            const { data: row } = await client
+              .from('profiles')
+              .select('id,full_name,country,languages,skills,experience,work_preferences,role')
+              .eq('id', data.session.user.id)
+              .maybeSingle();
             if (active) setProfile((row as Profile | null) ?? null);
-          })
-          .catch(() => {
+          } catch {
             if (active) setProfile(null);
-          });
+          }
+        }
+      } catch {
+        if (!active) return;
+        setSession(null);
+        setProfile(null);
+        setLoading(false);
       }
-    }).catch(() => {
-      if (!active) return;
-      setSession(null);
-      setProfile(null);
-      setLoading(false);
-    });
+    })();
     const { data } = client.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       if (!next) setProfile(null);
