@@ -1,7 +1,7 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AssessmentHub, AssessmentRunner } from './Assessments';
 
 const mounted: Array<{ root: Root; container: HTMLDivElement }> = [];
@@ -15,7 +15,16 @@ function renderAssessment(path: string, Component: typeof AssessmentHub | typeof
       createElement(
         MemoryRouter,
         { initialEntries: [path] },
-        createElement(Component),
+        Component === AssessmentRunner
+          ? createElement(
+              Routes,
+              null,
+              createElement(Route, {
+                path: '/assessments/:assessmentId',
+                element: createElement(AssessmentRunner),
+              }),
+            )
+          : createElement(Component),
       ),
     );
   });
