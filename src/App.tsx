@@ -1037,6 +1037,38 @@ function Admin() {
   </div>;
 }
 
+function AuthCallback() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const [status,setStatus]=useState('Checking your confirmation link…');
+  const queryError=new URLSearchParams(window.location.search).get('error_description');
+  const hashError=new URLSearchParams(window.location.hash.replace(/^#/,'')).get('error_description');
+
+  useEffect(() => {
+    if (loading) return;
+    if (user) {
+      setStatus('Your account is confirmed. Opening your private workspace…');
+      navigate('/saved',{replace:true});
+      return;
+    }
+    if (queryError||hashError) {
+      setStatus('This confirmation link could not be completed. It may have expired or already been used. Return to sign in and request a new confirmation email.');
+    } else {
+      setStatus('No active session was created. Return to sign in after confirming your email. You can request a fresh confirmation link from the sign-up screen.');
+    }
+  },[user,loading,navigate,queryError,hashError]);
+
+  return <div className="page-wrap auth-callback-page">
+    <PageIntro eyebrow="ACCOUNT / CONFIRMATION" title={<>One last<br/><em>step.</em></>} copy="Opendora is checking your secure account confirmation."/>
+    <div className="workspace-gate" role="status" aria-live="polite">
+      {loading?<div className="loading-line">Checking your confirmation…</div>:<Check size={34}/>}
+      <h2>{loading?'Checking your link':user?'Confirmation received':'Confirmation not completed'}</h2>
+      <p>{status}</p>
+      {!loading&&!user&&<Link to="/join" className="button button-ink">Return to sign in <ArrowUpRight size={16}/></Link>}
+    </div>
+  </div>;
+}
+
 function AuthPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
