@@ -156,7 +156,7 @@ function App() {
     <div className="site-shell">
       <header className="topbar">
         <Link to="/" className="brand" aria-label="Opendora home">
-          <span className="brand-mark">OP<span>.</span></span>
+          <span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span>
           <span className="brand-word">OPENDORA</span>
           <span className="brand-divider" />
           <span className="brand-current">AI WORK INTELLIGENCE</span>
@@ -165,9 +165,9 @@ function App() {
           {[['Home', '/'], ['Opportunities', '/jobs'], ['Explore', '/explore'], ['Intelligence', '/intelligence']].map(([label, href]) => <Link key={href} to={href} className={location.pathname === href || (href !== '/' && location.pathname.startsWith(href)) ? 'active' : ''}>{label}</Link>)}
         </nav>
         <div className="topbar-right">
-          <span className="online-status"><i /> SOURCE-FIRST INDEX</span>
+          <span className="online-status" aria-hidden="true"><i /> SOURCE-FIRST INDEX</span>
           <span className="utc-clock">{clock}</span>
-          <Link className="topbar-cta" to="/jobs">Explore opportunities <ArrowUpRight size={15} /></Link>
+          <Link className="topbar-cta" to="/jobs">Explore <ArrowUpRight size={15} /></Link>
           <button className={'menu-trigger ' + (menuOpen ? 'is-open' : '')} onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>
             <span>{menuOpen ? 'CLOSE' : 'MENU'}</span><i /><i />
           </button>
@@ -255,12 +255,12 @@ function Home() {
         <div className="hero-bottom">
           <div className="hero-copy">
             <p>Find AI-work opportunities. Check eligibility, understand the terms and know how payment works before you invest your time.</p>
-            <div className="hero-actions"><Link to="/jobs" className="button button-ink">Explore opportunities <ArrowUpRight size={17} /></Link><Link to="/intelligence" className="button button-line">Read the intelligence <ArrowRight size={16} /></Link></div>
+            <div className="hero-actions"><Link to="/jobs" className="button button-ink">Explore <ArrowUpRight size={17} /></Link><Link to="/intelligence" className="button button-line">Read the intelligence <ArrowRight size={16} /></Link></div>
           </div>
           <div className={'hero-art ' + (heroPanelOpen ? 'hero-art-open' : '')} aria-label="Opendora interactive opportunity compass">
             <div className="hero-art-stage" aria-hidden="true">
               <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-orbit orbit-three" />
-              <div className="art-core"><span>OP</span><small>OPEN<br />POSSIBILITIES</small></div>
+              <div className="art-logo-core"><img src="/brand/upscaled_max_4x.png" alt="" /></div>
               <span className="art-cross cross-one">+</span><span className="art-cross cross-two">+</span>
               <span className="art-coordinate mono">23°48' N<br />90°24' E</span>
               <span className="art-caption mono">FIND YOUR SIGNAL</span>
@@ -386,7 +386,7 @@ function Jobs() {
     return matchesText && matchesCategory && matchesCountry;
   }), [items, query, category, country]);
   return <div className="page-wrap">
-    <PageIntro eyebrow="THE OPPORTUNITY INDEX / 01" title={<>An open view<br/><em>of AI work.</em></>} copy="Explore opportunities with their sources and conditions attached. Country eligibility is shown only when the original terms support it." />
+    <PageIntro eyebrow="THE OPPORTUNITY INDEX / 01" title={<>An open view<br/><em>of AI work.</em></>} copy="Explore with their sources and conditions attached. Country eligibility is shown only when the original terms support it." />
     <div className="catalogue-toolbar"><div className="catalogue-result mono">{loading ? 'CHECKING THE INDEX…' : results.length + ' RECORDS IN THIS VIEW'}</div><button className="filter-toggle" onClick={() => setShowFilters(!showFilters)}><Filter size={16}/> {showFilters ? 'Hide filters' : 'Show filters'}</button></div>
     {showFilters && <div className="filter-panel"><label className="search-control"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles, skills, organisations…"/></label><select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{categories.map((x) => <option key={x.name}>{x.name}</option>)}</select><select value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Any country</option><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>United States</option><option>United Kingdom</option></select><button className="clear-button" onClick={() => {setQuery('');setCategory('');setCountry('');}}>Clear</button></div>}
     {!isSupabaseConfigured && <div className="preview-banner"><span className="mono">CURATED FIRST RELEASE · LIVE INTAKE NOT GUARANTEED</span><p>These are real source-linked listings and a clearly labelled talent network, not mock openings. “Needs rechecking” means you must confirm current intake and terms with the original provider before applying.</p></div>}
@@ -500,7 +500,7 @@ function ArticleDetail() {
   const { slug } = useParams();
   const article = editorial.find((x) => x.slug === slug);
   if (!article) return <div className="page-wrap"><EmptyState title="Briefing not found." copy="Return to Opendora intelligence to browse available guides." action="Browse intelligence" href="/intelligence"/></div>;
-  return <article className="reading-page"><div className="detail-topline"><Link to="/intelligence"><ArrowLeft size={16}/> ALL BRIEFINGS</Link><span className="mono">{article.category}</span></div><div className="reading-inner"><Kicker>OPENDORA / FIELD NOTE</Kicker><h1>{article.title}</h1><p className="reading-excerpt">{article.excerpt}</p>{article.body.split('\n\n').map((p,i)=><p key={i}>{p}</p>)}<Link to="/jobs" className="button button-ink">Explore opportunities <ArrowUpRight size={16}/></Link></div></article>;
+  return <article className="reading-page"><div className="detail-topline"><Link to="/intelligence"><ArrowLeft size={16}/> ALL BRIEFINGS</Link><span className="mono">{article.category}</span></div><div className="reading-inner"><Kicker>OPENDORA / FIELD NOTE</Kicker><h1>{article.title}</h1><p className="reading-excerpt">{article.excerpt}</p>{article.body.split('\n\n').map((p,i)=><p key={i}>{p}</p>)}<Link to="/jobs" className="button button-ink">Explore <ArrowUpRight size={16}/></Link></div></article>;
 }
 
 function Saved() {
@@ -794,7 +794,7 @@ function NotFound() {
 
 function Footer() {
   const { user, signOut } = useAuth();
-  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark">OP<span>.</span></span><span className="brand-word">OPENDORA</span></Link><p>A clearer way to navigate AI work. Discover opportunities with their sources, eligibility and terms in view.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL OPPORTUNITY</span></div><div className="footer-col"><span className="mono">OPENDORA</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join Opendora</Link>}<Link to="/trust">Trust & verification</Link><Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} OPENDORA</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
+  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span><span className="brand-word">OPENDORA</span></Link><p>A clearer way to navigate AI work. Discover opportunities with their sources, eligibility and terms in view.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL OPPORTUNITY</span></div><div className="footer-col"><span className="mono">OPENDORA</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join Opendora</Link>}<Link to="/trust">Trust & verification</Link><Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} OPENDORA</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
 }
 
 export default App;
