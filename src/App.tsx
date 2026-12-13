@@ -11,6 +11,7 @@ import Lenis from 'lenis';
 import { useAuth } from './auth/AuthProvider';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { getAuthRedirectUrl } from './auth/redirect';
+import DoraMascot from './DoraMascot';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -216,6 +217,7 @@ function App() {
         </Routes>
       </main>
       <Footer />
+      <DoraMascot />
       <div className="scroll-indicator" aria-hidden="true"><span /></div>
     </div>
   );
