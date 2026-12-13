@@ -1,4 +1,4 @@
-name: Opportunity Desk CI
+name: Opendora CI
 
 on:
   push:
