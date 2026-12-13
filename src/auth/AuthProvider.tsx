@@ -42,12 +42,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       return;
     }
-    const { data } = await client
-      .from('profiles')
-      .select('id,full_name,country,languages,skills,experience,work_preferences,role')
-      .eq('id', session.user.id)
-      .maybeSingle();
-    setProfile((data as Profile | null) ?? null);
+    try {
+      const { data, error } = await client
+        .from('profiles')
+        .select('id,full_name,country,languages,skills,experience,work_preferences,role')
+        .eq('id', session.user.id)
+        .maybeSingle();
+      if (error) throw error;
+      setProfile((data as Profile | null) ?? null);
+    } catch {
+      setProfile(null);
+    }
   };
 
   useEffect(() => {
@@ -86,13 +91,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(next);
       if (!next) setProfile(null);
       else {
-        window.setTimeout(async () => {
-          const { data: row } = await client
-            .from('profiles')
-            .select('id,full_name,country,languages,skills,experience,work_preferences,role')
-            .eq('id', next.user.id)
-            .maybeSingle();
-          if (active) setProfile((row as Profile | null) ?? null);
+        window.setTimeout(() => {
+          void (async () => {
+            try {
+              const { data: row, error } = await client
+                .from('profiles')
+                .select('id,full_name,country,languages,skills,experience,work_preferences,role')
+                .eq('id', next.user.id)
+                .maybeSingle();
+              if (error) throw error;
+              if (active) setProfile((row as Profile | null) ?? null);
+            } catch {
+              if (active) setProfile(null);
+            }
+          })();
         }, 0);
       }
     });
