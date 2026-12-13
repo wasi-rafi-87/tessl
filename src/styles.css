@@ -112,3 +112,16 @@
 .legal-copy h2{margin-top:30px}
 .legal-copy a{color:var(--neon-red);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.consent-stack{padding:12px}.legal-meta{flex-direction:column;gap:7px}}
+
+
+/* Opendora identity asset integration */
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:none;overflow:hidden}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.footer-logo .brand-mark{width:31px;height:31px}
+.online-status{visibility:hidden;min-width:145px}
+.art-core{display:none}
+.art-logo-core{position:absolute;z-index:2;left:50%;top:50%;width:34%;height:42%;transform:translate(-50%,-50%) perspective(900px) rotateX(12deg) rotateY(-19deg) rotateZ(-8deg);display:grid;place-items:center;filter:drop-shadow(18px 25px 15px rgba(45,12,7,.28));animation:opendora-logo-float 7s ease-in-out infinite}
+.art-logo-core img{width:100%;height:100%;object-fit:contain;transform:translateZ(24px);backface-visibility:hidden}
+@keyframes opendora-logo-float{0%,100%{translate:0 0;transform:translate(-50%,-50%) perspective(900px) rotateX(12deg) rotateY(-19deg) rotateZ(-8deg)}50%{translate:0 -12px;transform:translate(-50%,-50%) perspective(900px) rotateX(8deg) rotateY(13deg) rotateZ(-3deg)}}
+@media(max-width:700px){.online-status{min-width:0}.art-logo-core{width:43%;height:46%}}
+@media(prefers-reduced-motion:reduce){.art-logo-core{animation:none}}
