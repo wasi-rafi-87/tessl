@@ -38,6 +38,11 @@ type Opportunity = {
   application_url: string;
   verification_status: 'verified' | 'needs_recheck' | 'unconfirmed';
   last_verified_at: string | null;
+  is_featured?: boolean;
+  show_on_homepage?: boolean;
+  display_order?: number;
+  publication_status?: 'draft' | 'published' | 'archived';
+  published_at?: string | null;
 };
 
 const initialOpportunities: Opportunity[] = [
@@ -290,7 +295,7 @@ function Home() {
           if (active) setOpportunities(initialOpportunities);
           return;
         }
-        const { data, error } = await supabase.from('opportunities').select('*').eq('publication_status', 'published').order('published_at', { ascending: false }).limit(3);
+        const { data, error } = await supabase.from('opportunities').select('*').eq('publication_status', 'published').eq('show_on_homepage', true).order('is_featured', { ascending: false }).order('display_order', { ascending: true }).order('published_at', { ascending: false }).limit(3);
         if (error) throw error;
         if (active) setOpportunities((data as Opportunity[]) || []);
       } catch {
@@ -417,7 +422,7 @@ function useCatalogue() {
           if (active) setItems(initialOpportunities);
           return;
         }
-        const { data, error: queryError } = await supabase.from('opportunities').select('*').eq('publication_status', 'published').order('published_at', { ascending: false });
+        const { data, error: queryError } = await supabase.from('opportunities').select('*').eq('publication_status', 'published').order('is_featured', { ascending: false }).order('display_order', { ascending: true }).order('published_at', { ascending: false });
         if (queryError) throw queryError;
         if (active) setItems((data as Opportunity[]) || []);
       } catch {
@@ -677,6 +682,10 @@ function Admin() {
   const [saving,setSaving]=useState(false);
   const [message,setMessage]=useState('');
   const [showForm,setShowForm]=useState(false);
+  const [editingId,setEditingId]=useState<string|null>(null);
+  const [placementDrafts,setPlacementDrafts]=useState<Record<string,{is_featured:boolean;show_on_homepage:boolean;display_order:number}>>({});
+  const editingOpportunity=rows.find((item)=>item.id===editingId)||null;
+
   async function loadRows() {
     if (!supabase || profile?.role!=='admin') { setLoading(false); return; }
     setLoading(true);
@@ -686,16 +695,20 @@ function Admin() {
         supabase.from('business_inquiries').select('*').order('created_at',{ascending:false}),
         supabase.from('data_subject_requests').select('*').order('created_at',{ascending:false}),
       ]);
+      if(opportunitiesResult.error||inquiriesResult.error||privacyResult.error) {
+        setMessage('Some operations data could not be loaded. Refresh the workspace and try again.');
+      }
       setRows((opportunitiesResult.data as Opportunity[])||[]);
       setInquiries(inquiriesResult.data||[]);
       setPrivacyRequests(privacyResult.data||[]);
-      if(opportunitiesResult.error||inquiriesResult.error||privacyResult.error)setMessage('Some operations data could not be loaded. Refresh the workspace and try again.');
+      setPlacementDrafts({});
     } catch {
       setMessage('The operations workspace could not be reached. Refresh the page to retry.');
     } finally {
       setLoading(false);
     }
   }
+
   async function updateInquiryStatus(id:string,status:string) {
     if(!supabase)return;
     const {error}=await supabase.from('business_inquiries').update({status}).eq('id',id);
@@ -703,6 +716,7 @@ function Admin() {
     setInquiries(all=>all.map(item=>item.id===id?{...item,status}:item));
     setMessage('Enquiry status updated.');
   }
+
   async function updatePrivacyRequest(e:FormEvent<HTMLFormElement>,id:string) {
     e.preventDefault();
     if(!supabase)return;
@@ -724,7 +738,23 @@ function Admin() {
     setPrivacyRequests(all=>all.map(item=>item.id===id?{...item,status,response_notes:responseNotes,completed_at:status==='completed'?new Date().toISOString():null}:item));
     setMessage('Privacy request record updated. Verify the requester’s identity before completing a data-rights action.');
   }
+
   useEffect(()=>{loadRows();},[profile]);
+
+  function startNewOpportunity() {
+    setEditingId(null);
+    setShowForm(true);
+    setMessage('');
+  }
+
+  function startEditOpportunity(item:Opportunity) {
+    setEditingId(item.id);
+    setShowForm(true);
+    setActiveSection('opportunities');
+    setMessage('');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
   async function saveOpportunity(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if(!supabase||!user)return;
@@ -740,16 +770,36 @@ function Admin() {
     const verifyCountry=fd.get('verify_country')==='on';
     const verifyPay=fd.get('verify_pay')==='on';
     const evidenceNotes=String(fd.get('evidence_notes')||'').trim();
-    const wantsPublish=fd.get('publication_status')==='published';
+    const publicationStatus=String(fd.get('publication_status')||'draft');
+    const wantsPublish=publicationStatus==='published';
     const sourceAndEligibilityChecked=verifySource&&verifyCountry&&evidenceNotes.length>=20;
     const fullyChecked=sourceAndEligibilityChecked&&verifyPay;
-    if(wantsPublish&&!sourceAndEligibilityChecked){setMessage('Publishing requires a checked original source, confirmed country eligibility and review evidence of at least 20 characters. Keep the record as a draft until these checks are complete.');return;}
-    setSaving(true);setMessage('');
+    if(wantsPublish&&!sourceAndEligibilityChecked){
+      setMessage('Publishing requires a checked original source, confirmed country eligibility and review evidence of at least 20 characters. Keep the record as a draft until these checks are complete.');
+      return;
+    }
+    const compensationMin=fd.get('compensation_min')?Number(fd.get('compensation_min')):null;
+    const compensationMax=fd.get('compensation_max')?Number(fd.get('compensation_max')):null;
+    if(compensationMin!==null&&compensationMax!==null&&compensationMax<compensationMin){
+      setMessage('Maximum compensation cannot be lower than minimum compensation.');
+      return;
+    }
+    const displayOrder=Number(fd.get('display_order')||1000);
+    if(!Number.isInteger(displayOrder)||displayOrder<0||displayOrder>100000){
+      setMessage('Display order must be a whole number between 0 and 100000.');
+      return;
+    }
+
+    setSaving(true);
+    setMessage('');
     const now=new Date().toISOString();
     const verificationStatus=fullyChecked?'verified':(sourceAndEligibilityChecked?'needs_recheck':'unconfirmed');
+    const slugInput=String(fd.get('slug')||'').trim();
     const payload={
-      slug:String(fd.get('slug')||title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')).slice(0,180),
-      title,organisation,category:String(fd.get('category')||''),
+      slug:(slugInput||title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')).slice(0,180),
+      title,
+      organisation,
+      category:String(fd.get('category')||''),
       work_type:String(fd.get('work_type')||'Not stated'),
       arrangement:String(fd.get('arrangement')||'Not stated'),
       summary:String(fd.get('summary')||''),
@@ -757,134 +807,226 @@ function Admin() {
       region:countries.length?countries.join(', '):'Country eligibility not confirmed',
       eligible_countries:countries,
       skills,
-      compensation_min:fd.get('compensation_min')?Number(fd.get('compensation_min')):null,
-      compensation_max:fd.get('compensation_max')?Number(fd.get('compensation_max')):null,
+      compensation_min:compensationMin,
+      compensation_max:compensationMax,
       currency:String(fd.get('currency')||'')||null,
       payment_unit:String(fd.get('payment_unit')||'')||null,
       deadline:String(fd.get('deadline')||'')||null,
       source_url:sourceUrl,
       application_url:applicationUrl||null,
       verification_status:verificationStatus,
-      publication_status:wantsPublish?'published':'draft',
+      publication_status:publicationStatus,
       last_verified_at:sourceAndEligibilityChecked?now:null,
-      published_at:wantsPublish?now:null,
-      created_by:user.id,
+      published_at:wantsPublish?(editingOpportunity?.published_at||now):null,
+      is_featured:fd.get('is_featured')==='on',
+      show_on_homepage:fd.get('show_on_homepage')==='on',
+      display_order:displayOrder,
     };
-    const {data,error}=await supabase.from('opportunities').insert(payload).select('id').single();
-    if(error){setSaving(false);setMessage('Could not save the opportunity. Check required fields and try again.');return;}
-    if(sourceAndEligibilityChecked){
-      const {error:verificationError}=await supabase.from('verification_events').insert({
-        opportunity_id:data.id,
-        reviewer_id:user.id,
-        result:verificationStatus,
-        checks:{source:verifySource,country_eligibility:verifyCountry,compensation:verifyPay},
-        evidence_notes:evidenceNotes,
-        evidence_url:sourceUrl,
-      });
-      if(verificationError){
-        await supabase.from('opportunities').update({publication_status:'draft',verification_status:'needs_recheck',published_at:null}).eq('id',data.id);
-        setSaving(false);setMessage('The listing was saved as a draft because its verification event could not be recorded.');await loadRows();return;
+
+    try {
+      let savedId=editingId;
+      if(editingId){
+        const {data,error}=await supabase.from('opportunities').update(payload).eq('id',editingId).select('id').single();
+        if(error)throw error;
+        savedId=data.id;
+      } else {
+        const {data,error}=await supabase.from('opportunities').insert({...payload,created_by:user.id}).select('id').single();
+        if(error)throw error;
+        savedId=data.id;
       }
+
+      if(sourceAndEligibilityChecked&&savedId){
+        const {error:verificationError}=await supabase.from('verification_events').insert({
+          opportunity_id:savedId,
+          reviewer_id:user.id,
+          result:verificationStatus,
+          checks:{source:verifySource,country_eligibility:verifyCountry,compensation:verifyPay},
+          evidence_notes:evidenceNotes,
+          evidence_url:sourceUrl,
+        });
+        if(verificationError){
+          await supabase.from('opportunities').update({publication_status:'draft',verification_status:'needs_recheck',published_at:null}).eq('id',savedId);
+          setMessage('The opportunity was saved as a draft because its verification evidence could not be recorded.');
+          await loadRows();
+          return;
+        }
+      }
+
+      setMessage(editingId
+        ? (wantsPublish?'Opportunity updated. Review status: '+verificationStatus+'.':'Opportunity changes saved.')
+        : (wantsPublish?(fullyChecked?'Opportunity added and published with source, eligibility and payment checks.':'Opportunity added and published as Needs rechecking because payment has not been confirmed.'):'Draft opportunity added.'));
+      setEditingId(null);
+      setShowForm(false);
+      form.reset();
+      await loadRows();
+    } catch(error) {
+      setMessage(error instanceof Error&&error.message.includes('duplicate')
+        ? 'That URL slug is already in use. Choose a different slug.'
+        : 'Could not save the opportunity. Check required fields and your connection, then retry.');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);setMessage(wantsPublish?(fullyChecked?'Published with verified source, eligibility and compensation checks.':'Published transparently as Needs rechecking because compensation has not been confirmed.'):'Draft saved to the opportunity index.');
-    form.reset();setShowForm(false);await loadRows();
   }
+
+  function placementFor(item:Opportunity) {
+    return placementDrafts[item.id]||{
+      is_featured:Boolean(item.is_featured),
+      show_on_homepage:item.show_on_homepage!==false,
+      display_order:Number(item.display_order??1000),
+    };
+  }
+
+  function changePlacement(item:Opportunity,key:'is_featured'|'show_on_homepage'|'display_order',value:boolean|number) {
+    setPlacementDrafts(current=>({
+      ...current,
+      [item.id]:{...placementFor(item),[key]:value},
+    }));
+  }
+
+  async function savePlacement(item:Opportunity) {
+    if(!supabase)return;
+    const draft=placementFor(item);
+    if(!Number.isInteger(draft.display_order)||draft.display_order<0||draft.display_order>100000){
+      setMessage('Display order must be a whole number between 0 and 100000.');
+      return;
+    }
+    const {error}=await supabase.from('opportunities').update(draft).eq('id',item.id);
+    if(error){setMessage('Placement settings could not be saved. Please retry.');return;}
+    setRows(current=>current.map(row=>row.id===item.id?{...row,...draft}:row));
+    setPlacementDrafts(current=>{const next={...current};delete next[item.id];return next;});
+    setMessage('Placement settings saved. Public pages use featured status, homepage visibility and display order.');
+  }
+
+  async function archiveOpportunity(item:Opportunity) {
+    if(!supabase)return;
+    const {error}=await supabase.from('opportunities').update({publication_status:'archived',show_on_homepage:false,is_featured:false}).eq('id',item.id);
+    if(error){setMessage('Could not archive this opportunity. Please retry.');return;}
+    setRows(current=>current.map(row=>row.id===item.id?{...row,publication_status:'archived',show_on_homepage:false,is_featured:false}:row));
+    setMessage('Opportunity archived. You can edit it later and publish it again.');
+  }
+
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>Opendora<br/><em>operations.</em></>} copy="Authenticated administrator access is required."/><Link to="/join" className="button button-ink">Sign in <ArrowUpRight size={16}/></Link></div>;
   if (profile?.role !== 'admin') return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>Restricted<br/><em>workspace.</em></>} copy="This area is available to authorised administrators only."/></div>;
-  return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>Operate the<br/><em>opportunity index.</em></>} copy="Create a draft, record verification evidence and publish only when the original source, country eligibility and compensation have been checked."/>
-    <div className="workspace-stats"><div><span className="mono">ALL RECORDS</span><strong>{rows.length}</strong></div><div><span className="mono">PUBLISHED</span><strong>{rows.filter(x=>(x as any).publication_status==='published').length}</strong></div><div><span className="mono">NEEDS RECHECK</span><strong>{rows.filter(x=>x.verification_status==='needs_recheck').length}</strong></div></div>
-    {message&&<div className="form-message">{message}</div>}
-    <div className="admin-operations-tabs" role="tablist" aria-label="Operations sections">
-      <button type="button" role="tab" aria-selected={activeSection==='opportunities'} className={activeSection==='opportunities'?'active':''} onClick={()=>{setActiveSection('opportunities');setShowForm(false);}}>Opportunity index</button>
-      <button type="button" role="tab" aria-selected={activeSection==='inquiries'} className={activeSection==='inquiries'?'active':''} onClick={()=>{setActiveSection('inquiries');setShowForm(false);}}>Business enquiries <span>{inquiries.filter(x=>x.status==='new').length}</span></button>
-      <button type="button" role="tab" aria-selected={activeSection==='privacy'} className={activeSection==='privacy'?'active':''} onClick={()=>{setActiveSection('privacy');setShowForm(false);}}>Privacy requests <span>{privacyRequests.filter(x=>x.status==='new').length}</span></button>
+
+  return <div className="page-wrap">
+    <PageIntro eyebrow="ADMIN / 07" title={<>Operate the<br/><em>opportunity index.</em></>} copy="Add opportunities, edit existing records, manage their publication status and control exactly where they appear across the public website."/>
+    <div className="workspace-stats">
+      <div><span className="mono">ALL RECORDS</span><strong>{rows.length}</strong></div>
+      <div><span className="mono">PUBLISHED</span><strong>{rows.filter(x=>x.publication_status==='published').length}</strong></div>
+      <div><span className="mono">FEATURED</span><strong>{rows.filter(x=>x.is_featured&&x.publication_status==='published').length}</strong></div>
+      <div><span className="mono">NEEDS RECHECK</span><strong>{rows.filter(x=>x.verification_status==='needs_recheck').length}</strong></div>
     </div>
-    {activeSection==='opportunities'&&<div className="admin-toolbar"><button className="button button-ink" onClick={()=>setShowForm(!showForm)}>{showForm?'Close form':'Create opportunity'} <ArrowUpRight size={16}/></button><button className="button button-line" onClick={loadRows}>Refresh index</button></div>}
-    {activeSection!=='opportunities'&&<div className="admin-toolbar"><span className="mono">{activeSection==='inquiries'?'INBOUND PARTNERSHIPS & SUPPORT':'DATA RIGHTS / IDENTITY REVIEW REQUIRED'}</span><button className="button button-line" onClick={loadRows}>Refresh inbox</button></div>}
+    {message&&<div className="form-message" role="status">{message}</div>}
+
+    <div className="admin-operations-tabs" role="tablist" aria-label="Operations sections">
+      <button type="button" role="tab" aria-selected={activeSection==='opportunities'} className={activeSection==='opportunities'?'active':''} onClick={()=>{setActiveSection('opportunities');setShowForm(false);setEditingId(null);}}>Opportunity index</button>
+      <button type="button" role="tab" aria-selected={activeSection==='inquiries'} className={activeSection==='inquiries'?'active':''} onClick={()=>{setActiveSection('inquiries');setShowForm(false);setEditingId(null);}}>Business enquiries <span>{inquiries.filter(x=>x.status==='new').length}</span></button>
+      <button type="button" role="tab" aria-selected={activeSection==='privacy'} className={activeSection==='privacy'?'active':''} onClick={()=>{setActiveSection('privacy');setShowForm(false);setEditingId(null);}}>Privacy requests <span>{privacyRequests.filter(x=>x.status==='new').length}</span></button>
+    </div>
+
+    {activeSection==='opportunities'&&<div className="admin-toolbar">
+      <button className="button button-ink" type="button" onClick={showForm?()=>{setShowForm(false);setEditingId(null);}:startNewOpportunity}>{showForm?'Close editor':'Add opportunity'} <ArrowUpRight size={16}/></button>
+      <button className="button button-line" type="button" onClick={loadRows}>Refresh index</button>
+      {editingOpportunity&&<span className="mono">EDITING / {editingOpportunity.organisation}</span>}
+    </div>}
+
     {activeSection==='opportunities'&&showForm&&<form className="passport-form admin-form" onSubmit={saveOpportunity}>
-      <label>Opportunity title<input name="title" required minLength={4} maxLength={180}/></label>
-      <label>Organisation / platform<input name="organisation" required minLength={2} maxLength={180}/></label>
-      <label>Category<select name="category" required>{categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>
-      <label>Work type<select name="work_type"><option>Project-based</option><option>Contract</option><option>Full-time</option><option>Part-time</option><option>Freelance</option><option>Internship</option><option>Not stated</option></select></label>
-      <label>Arrangement<select name="arrangement"><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Flexible</option><option>Not stated</option></select></label>
-      <label>Eligible countries (comma separated)<input name="eligible_countries" placeholder="Bangladesh, India"/></label>
-      <label className="form-wide">Short summary<input name="summary" required maxLength={500}/></label>
-      <label className="form-wide">Full description<textarea name="description" rows={4}/></label>
-      <label>Skills (comma separated)<input name="skills" placeholder="Research, writing"/></label>
-      <label>Deadline<input name="deadline" type="date"/></label>
-      <label>Minimum compensation<input name="compensation_min" type="number" min="0" step="0.01"/></label>
-      <label>Maximum compensation<input name="compensation_max" type="number" min="0" step="0.01"/></label>
-      <label>Currency<input name="currency" placeholder="USD"/></label>
-      <label>Payment unit<input name="payment_unit" placeholder="hour / task / accepted item"/></label>
-      <label className="form-wide">Original source URL<input name="source_url" type="url" required placeholder="https://official-platform.example/opportunity"/></label>
-      <label className="form-wide">Application URL<input name="application_url" type="url" placeholder="https://official-platform.example/apply"/></label>
-      <div className="form-wide verification-checklist"><span className="mono">VERIFICATION CHECKS</span><label><input name="verify_source" type="checkbox"/> Original source checked</label><label><input name="verify_country" type="checkbox"/> Country eligibility checked</label><label><input name="verify_pay" type="checkbox"/> Compensation and payment unit checked</label></div>
-      <label className="form-wide">Review evidence / notes (minimum 20 characters to publish)<textarea name="evidence_notes" rows={3} placeholder="Describe what was checked and what source evidence supports the decision."/></label>
-      <label>Publication state<select name="publication_status"><option value="draft">Save as draft</option><option value="published">Publish (source + eligibility checked)</option></select></label>
-      <div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save opportunity'} <Check size={15}/></button><span>Publishing requires source and eligibility checks. Missing rates stay marked Needs rechecking.</span></div>
+      <div className="form-wide admin-editor-heading">
+        <span className="mono">{editingOpportunity?'EDIT EXISTING RECORD':'NEW OPPORTUNITY RECORD'}</span>
+        <strong>{editingOpportunity?editingOpportunity.title:'Add a sourced opportunity'}</strong>
+      </div>
+      <label>Opportunity title<input name="title" required minLength={4} maxLength={180} defaultValue={editingOpportunity?.title||''}/></label>
+      <label>Organisation / platform<input name="organisation" required minLength={2} maxLength={180} defaultValue={editingOpportunity?.organisation||''}/></label>
+      <label>URL slug<input name="slug" maxLength={180} defaultValue={editingOpportunity?.slug||''} placeholder="generated-from-title-if-empty"/></label>
+      <label>Category<select name="category" required defaultValue={editingOpportunity?.category||categories[0].name}>{categories.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
+      <label>Work type<select name="work_type" defaultValue={editingOpportunity?.work_type||'Project-based'}><option>Project-based</option><option>Contract</option><option>Full-time</option><option>Part-time</option><option>Freelance</option><option>Internship</option><option>Talent pool</option><option>Not stated</option></select></label>
+      <label>Arrangement<select name="arrangement" defaultValue={editingOpportunity?.arrangement||'Remote'}><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Flexible</option><option>Not stated</option></select></label>
+      <label>Eligible countries (comma separated)<input name="eligible_countries" defaultValue={editingOpportunity?.eligible_countries?.join(', ')||''} placeholder="Bangladesh, India"/></label>
+      <label className="form-wide">Short summary<input name="summary" required maxLength={500} defaultValue={editingOpportunity?.summary||''}/></label>
+      <label className="form-wide">Full description<textarea name="description" rows={4} defaultValue={editingOpportunity?.description||''}/></label>
+      <label>Skills (comma separated)<input name="skills" defaultValue={editingOpportunity?.skills?.join(', ')||''} placeholder="Research, writing"/></label>
+      <label>Deadline<input name="deadline" type="date" defaultValue={editingOpportunity?.deadline||''}/></label>
+      <label>Minimum compensation<input name="compensation_min" type="number" min="0" step="0.01" defaultValue={editingOpportunity?.compensation_min??''}/></label>
+      <label>Maximum compensation<input name="compensation_max" type="number" min="0" step="0.01" defaultValue={editingOpportunity?.compensation_max??''}/></label>
+      <label>Currency<input name="currency" defaultValue={editingOpportunity?.currency||''} placeholder="USD"/></label>
+      <label>Payment unit<input name="payment_unit" defaultValue={editingOpportunity?.payment_unit||''} placeholder="hour / task / accepted item"/></label>
+      <label className="form-wide">Original source URL<input name="source_url" type="url" required defaultValue={editingOpportunity?.source_url||''} placeholder="https://official-platform.example/opportunity"/></label>
+      <label className="form-wide">Application URL<input name="application_url" type="url" defaultValue={editingOpportunity?.application_url||''} placeholder="https://official-platform.example/apply"/></label>
+
+      <div className="form-wide admin-placement-editor">
+        <span className="mono">PUBLIC PLACEMENT CONTROLS</span>
+        <label><input name="is_featured" type="checkbox" defaultChecked={Boolean(editingOpportunity?.is_featured)}/> Featured opportunity (sorted above standard listings)</label>
+        <label><input name="show_on_homepage" type="checkbox" defaultChecked={editingOpportunity?editingOpportunity.show_on_homepage!==false:true}/> Show in the homepage opportunity section</label>
+        <label>Display order<input name="display_order" type="number" min="0" max="100000" step="1" defaultValue={editingOpportunity?.display_order??1000}/><small>Lower numbers appear earlier within a placement group. Featured listings appear before standard listings.</small></label>
+      </div>
+
+      <div className="form-wide verification-checklist">
+        <span className="mono">VERIFICATION CHECKS / REQUIRED FOR PUBLICATION</span>
+        <label><input name="verify_source" type="checkbox"/> Original source checked</label>
+        <label><input name="verify_country" type="checkbox"/> Country eligibility checked</label>
+        <label><input name="verify_pay" type="checkbox"/> Compensation and payment unit checked</label>
+      </div>
+      <label className="form-wide">Review evidence / notes (minimum 20 characters to record checks)<textarea name="evidence_notes" rows={3} placeholder="Describe what was checked and what source evidence supports the decision."/></label>
+      <label>Publication state<select name="publication_status" defaultValue={editingOpportunity?.publication_status||'draft'}><option value="draft">Draft / hidden</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+      <div className="form-actions">
+        <button className="button button-ink" disabled={saving}>{saving?'Saving…':editingOpportunity?'Save changes':'Add opportunity'} <Check size={15}/></button>
+        <span>Published records appear in the opportunity index. Homepage and featured placement are controlled separately above.</span>
+      </div>
     </form>}
-    {loading?<div className="loading-line">Loading operations data…</div>:activeSection==='opportunities'?(rows.length?rows.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.organisation}</span><h3>{x.title}</h3><small>{x.verification_status} · {(x as any).publication_status}</small></div><Link to={'/jobs/'+x.slug} className="text-link">View <ArrowUpRight size={14}/></Link></div>):<EmptyState title="No opportunity records yet." copy="Create a draft and add source evidence before publication." action="Create an opportunity" href="/admin"/>):activeSection==='inquiries'?(inquiries.length?inquiries.map(item=><article className="admin-inbox-card" key={item.id}><div className="admin-inbox-heading"><div><span className="mono">{String(item.inquiry_type||'enquiry').replaceAll('_',' ').toUpperCase()} · {new Date(item.created_at).toLocaleString('en-GB')}</span><h3>{item.name}</h3><p>{item.email}{item.organisation?' · '+item.organisation:''}</p></div><select aria-label={'Status for enquiry from '+item.name} className="admin-status-select" value={item.status} onChange={e=>updateInquiryStatus(item.id,e.target.value)}><option value="new">New</option><option value="in_review">In review</option><option value="responded">Responded</option><option value="closed">Closed</option></select></div><p className="admin-inbox-message">{item.message}</p><a className="text-link" href={'mailto:'+encodeURIComponent(item.email)+'?subject='+encodeURIComponent('Opendora enquiry follow-up')}>Reply by email <ArrowUpRight size={14}/></a></article>):<EmptyState title="No business enquiries yet." copy="New partnership, opportunity and support enquiries will appear here." action="Open the contact page" href="/contact"/>):privacyRequests.length?privacyRequests.map(item=><article className="admin-inbox-card" key={item.id+'-'+item.status+'-'+(item.response_notes||'')}><div className="admin-inbox-heading"><div><span className="mono">{String(item.request_type||'request').replaceAll('_',' ').toUpperCase()} · {new Date(item.created_at).toLocaleString('en-GB')}</span><h3>{item.requester_name}</h3><p>{item.email}</p></div></div><p className="admin-inbox-message">{item.message}</p><form className="admin-privacy-update" onSubmit={e=>updatePrivacyRequest(e,item.id)}><label>Status<select className="admin-status-select" name="status" defaultValue={item.status}><option value="new">New</option><option value="in_review">In review</option><option value="completed">Completed</option><option value="declined">Declined</option></select></label><label>Response / action notes<textarea name="response_notes" rows={2} maxLength={3000} defaultValue={item.response_notes||''} placeholder="Record identity verification and the action taken. Do not include passwords or sensitive identifiers."/></label><label className="admin-identity-check"><input type="checkbox" name="identity_verified"/> Requester identity verified through a separate channel</label><button className="button button-ink">Save request update <Check size={14}/></button></form><p className="form-small">Verify the requester’s identity before disclosing, correcting, exporting or deleting personal information.</p></article>):<EmptyState title="No privacy requests yet." copy="User data-access, correction and deletion requests will appear here." action="View privacy notice" href="/privacy"/>}
+
+    {activeSection==='opportunities'&&<div className="admin-job-list">
+      {loading?<div className="loading-line">Loading opportunity records…</div>:rows.length?rows.map(item=>{
+        const placement=placementFor(item);
+        return <article className="admin-job-record" key={item.id}>
+          <div className="admin-job-record-main">
+            <span className="mono">{item.organisation} · {item.category}</span>
+            <h3>{item.title}</h3>
+            <div className="admin-job-record-meta">
+              <span>{item.publication_status||'draft'}</span>
+              <span>{item.verification_status}</span>
+              <span>{item.is_featured?'Featured':'Standard'}</span>
+              <span>{item.show_on_homepage===false?'Off homepage':'Homepage eligible'}</span>
+            </div>
+          </div>
+          <div className="admin-job-placement-controls">
+            <label>Homepage<select value={placement.show_on_homepage?'yes':'no'} onChange={e=>changePlacement(item,'show_on_homepage',e.target.value==='yes')}><option value="yes">Show</option><option value="no">Hide</option></select></label>
+            <label>Feature<select value={placement.is_featured?'yes':'no'} onChange={e=>changePlacement(item,'is_featured',e.target.value==='yes')}><option value="no">Standard</option><option value="yes">Featured</option></select></label>
+            <label>Order<input type="number" min="0" max="100000" step="1" value={placement.display_order} onChange={e=>changePlacement(item,'display_order',Number(e.target.value))}/></label>
+            <div className="admin-job-actions">
+              <button className="button button-line" type="button" onClick={()=>startEditOpportunity(item)}>Edit details</button>
+              <button className="button button-ink" type="button" onClick={()=>savePlacement(item)}>Save placement</button>
+              <button className="button button-line" type="button" disabled={item.publication_status==='archived'} onClick={()=>archiveOpportunity(item)}>Archive</button>
+              <Link className="text-link" to={'/jobs/'+item.slug}>Preview <ArrowUpRight size={14}/></Link>
+            </div>
+          </div>
+        </article>;
+      }):<EmptyState title="No opportunity records yet." copy="Add a sourced opportunity, configure its placement and publish it when the mandatory source and eligibility checks are complete." action="Add an opportunity" href="/admin"/>}
+    </div>}
+
+    {activeSection==='inquiries'&&<div className="admin-inbox-list">
+      <div className="admin-toolbar"><span className="mono">INBOUND PARTNERSHIPS & SUPPORT</span><button className="button button-line" onClick={loadRows}>Refresh inbox</button></div>
+      {loading?<div className="loading-line">Loading enquiries…</div>:inquiries.length?inquiries.map(item=><article className="admin-inbox-card" key={item.id}>
+        <div className="admin-inbox-heading"><div><span className="mono">{String(item.inquiry_type||'enquiry').replaceAll('_',' ').toUpperCase()} · {new Date(item.created_at).toLocaleString('en-GB')}</span><h3>{item.name}</h3><p>{item.email}{item.organisation?' · '+item.organisation:''}</p></div>
+        <select aria-label={'Status for enquiry from '+item.name} className="admin-status-select" value={item.status} onChange={e=>updateInquiryStatus(item.id,e.target.value)}><option value="new">New</option><option value="in_review">In review</option><option value="responded">Responded</option><option value="closed">Closed</option></select></div>
+        <p className="admin-inbox-message">{item.message}</p><a className="text-link" href={'mailto:'+encodeURIComponent(item.email)+'?subject='+encodeURIComponent('Opendora enquiry follow-up')}>Reply by email <ArrowUpRight size={14}/></a>
+      </article>):<EmptyState title="No business enquiries yet." copy="New partnership, opportunity and support enquiries will appear here." action="Open the contact page" href="/contact"/>}
+    </div>}
+
+    {activeSection==='privacy'&&<div className="admin-inbox-list">
+      <div className="admin-toolbar"><span className="mono">DATA RIGHTS / IDENTITY REVIEW REQUIRED</span><button className="button button-line" onClick={loadRows}>Refresh inbox</button></div>
+      {loading?<div className="loading-line">Loading privacy requests…</div>:privacyRequests.length?privacyRequests.map(item=><article className="admin-inbox-card" key={item.id+'-'+item.status+'-'+(item.response_notes||'')}>
+        <div className="admin-inbox-heading"><div><span className="mono">{String(item.request_type||'request').replaceAll('_',' ').toUpperCase()} · {new Date(item.created_at).toLocaleString('en-GB')}</span><h3>{item.requester_name}</h3><p>{item.email}</p></div></div>
+        <p className="admin-inbox-message">{item.message}</p>
+        <form className="admin-privacy-update" onSubmit={e=>updatePrivacyRequest(e,item.id)}>
+          <label>Status<select className="admin-status-select" name="status" defaultValue={item.status}><option value="new">New</option><option value="in_review">In review</option><option value="completed">Completed</option><option value="declined">Declined</option></select></label>
+          <label>Response / action notes<textarea name="response_notes" rows={2} maxLength={3000} defaultValue={item.response_notes||''} placeholder="Record identity verification and the action taken. Do not include passwords or sensitive identifiers."/></label>
+          <label className="admin-identity-check"><input type="checkbox" name="identity_verified"/> Requester identity verified through a separate channel</label>
+          <button className="button button-ink">Save request update <Check size={14}/></button>
+        </form>
+        <p className="form-small">Verify the requester’s identity before disclosing, correcting, exporting or deleting personal information.</p>
+      </article>):<EmptyState title="No privacy requests yet." copy="User data-access, correction and deletion requests will appear here." action="View privacy notice" href="/privacy"/>}
+    </div>}
   </div>;
-}
-
-function AuthCallback() {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const started = useRef(false);
-  const [message, setMessage] = useState('Confirming your email and opening your workspace…');
-
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    let active = true;
-    async function finishConfirmation() {
-      if (!supabase) {
-        if (active) setMessage('Account services are temporarily unavailable. Please return to Opendora and try again.');
-        return;
-      }
-      const providerError = searchParams.get('error_description') || searchParams.get('error');
-      if (providerError) {
-        if (active) setMessage(providerError.replace(/\\+/g, ' '));
-        return;
-      }
-      const code = searchParams.get('code');
-      const tokenHash = searchParams.get('token_hash');
-      const otpType = searchParams.get('type');
-      let error: { message: string } | null = null;
-      if (code) {
-        const result = await supabase.auth.exchangeCodeForSession(code);
-        error = result.error;
-      } else if (tokenHash && otpType) {
-        const allowedTypes = ['signup', 'email', 'recovery', 'invite', 'magiclink', 'email_change'] as const;
-        if (!allowedTypes.includes(otpType as typeof allowedTypes[number])) error = { message: 'This confirmation link has an unsupported or invalid link type.' };
-        else {
-          const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: otpType as typeof allowedTypes[number] });
-          error = result.error;
-        }
-      } else {
-        const result = await supabase.auth.getSession();
-        if (result.error) error = result.error;
-        else if (result.data.session) { navigate('/saved', { replace: true }); return; }
-        else error = { message: 'This confirmation link is incomplete or has expired. Return to sign in and request a fresh confirmation email.' };
-      }
-      if (!active) return;
-      if (error) { setMessage(error.message + ' Return to sign in and request a new confirmation email if this link has expired.'); return; }
-      const sessionResult = await supabase.auth.getSession();
-      if (!active) return;
-      if (sessionResult.data.session) navigate('/saved', { replace: true });
-      else setMessage('Your email was confirmed. Please sign in to open your workspace.');
-    }
-    finishConfirmation().catch((error: unknown) => {
-      if (active) setMessage(error instanceof Error ? error.message : 'We could not complete email confirmation. Please request a new link.');
-    });
-    return () => { active = false; };
-  }, [navigate, searchParams]);
-
-  return <div className="auth-callback page-wrap"><div className="auth-callback-card">
-    <Kicker>ACCOUNT VERIFICATION</Kicker><h1>One last step.</h1>
-    <p role="status" aria-live="polite">{message}</p>
-    <Link className="button button-ink" to="/join">Return to sign in <ArrowUpRight size={16}/></Link>
-  </div></div>;
 }
 
 function AuthPage() {
