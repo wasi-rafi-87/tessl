@@ -692,3 +692,18 @@
   .admin-status-select{width:100%}
   .admin-privacy-update .button{width:100%}
 }
+
+.admin-identity-check{
+  display:flex!important;
+  align-items:center;
+  gap:9px;
+  padding:5px 0;
+  color:#625f58;
+  font-size:10px;
+}
+.admin-identity-check input{
+  width:17px;
+  height:17px;
+  flex:none;
+  accent-color:var(--neon-red);
+}
