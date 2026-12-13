@@ -774,8 +774,8 @@ function Admin() {
     const wantsPublish=publicationStatus==='published';
     const sourceAndEligibilityChecked=verifySource&&verifyCountry&&evidenceNotes.length>=20;
     const fullyChecked=sourceAndEligibilityChecked&&verifyPay;
-    if(wantsPublish&&!sourceAndEligibilityChecked){
-      setMessage('Publishing requires a checked original source, confirmed country eligibility and review evidence of at least 20 characters. Keep the record as a draft until these checks are complete.');
+    if(wantsPublish&&!sourceAndEligibilityChecked&&!editingId){
+      setMessage('A new public listing requires a checked original source, confirmed country eligibility and review evidence of at least 20 characters. Keep it as a draft until these checks are complete.');
       return;
     }
     const compensationMin=fd.get('compensation_min')?Number(fd.get('compensation_min')):null;
@@ -793,7 +793,7 @@ function Admin() {
     setSaving(true);
     setMessage('');
     const now=new Date().toISOString();
-    const verificationStatus=fullyChecked?'verified':(sourceAndEligibilityChecked?'needs_recheck':'unconfirmed');
+    const verificationStatus=fullyChecked?'verified':(sourceAndEligibilityChecked?'needs_recheck':(editingId&&wantsPublish?'needs_recheck':'unconfirmed'));
     const slugInput=String(fd.get('slug')||'').trim();
     const payload={
       slug:(slugInput||title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')).slice(0,180),
@@ -925,12 +925,12 @@ function Admin() {
     </div>
 
     {activeSection==='opportunities'&&<div className="admin-toolbar">
-      <button className="button button-ink" type="button" onClick={showForm?()=>{setShowForm(false);setEditingId(null);}:startNewOpportunity}>{showForm?'Close editor':'Add opportunity'} <ArrowUpRight size={16}/></button>
+      <button className="button button-ink" type="button" onClick={()=>{if(showForm){setShowForm(false);setEditingId(null);}else{startNewOpportunity();}}}>{showForm?'Close editor':'Add opportunity'} <ArrowUpRight size={16}/></button>
       <button className="button button-line" type="button" onClick={loadRows}>Refresh index</button>
       {editingOpportunity&&<span className="mono">EDITING / {editingOpportunity.organisation}</span>}
     </div>}
 
-    {activeSection==='opportunities'&&showForm&&<form className="passport-form admin-form" onSubmit={saveOpportunity}>
+    {activeSection==='opportunities'&&showForm&&<form key={editingId||'new-opportunity'} className="passport-form admin-form" onSubmit={saveOpportunity}>
       <div className="form-wide admin-editor-heading">
         <span className="mono">{editingOpportunity?'EDIT EXISTING RECORD':'NEW OPPORTUNITY RECORD'}</span>
         <strong>{editingOpportunity?editingOpportunity.title:'Add a sourced opportunity'}</strong>
