@@ -1,0 +1,23 @@
+name: Opendora checks
+
+on:
+  push:
+    branches:
+      - fix/opendora-auth-mobile
+      - opportunity-desk/launch-mvp
+  pull_request:
+    branches:
+      - opportunity-desk/launch-mvp
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
