@@ -1,10 +1,10 @@
-# The Opportunity Desk
+# Opendora
 
 A Bangladesh-first AI-work discovery, verification and application-management platform.
 
 ## Product direction
 
-The Opportunity Desk helps people discover real AI-work opportunities, understand country eligibility and compensation conditions, and manage their applications. It links users to the original employer or platform. It does not promise employment, acceptance or income.
+Opendora helps people discover real AI-work opportunities, understand country eligibility and compensation conditions, and manage their applications. It links users to the original employer or platform. It does not promise employment, acceptance or income.
 
 The visual direction is an original editorial interpretation of immersive product storytelling: oversized typography, warm orange/ink palette, large abstract opportunity artwork, scroll-led reveals, full-screen navigation, expandable information and horizontal related-content rails. Third-party brand assets, copy and proprietary artwork are not reused.
 

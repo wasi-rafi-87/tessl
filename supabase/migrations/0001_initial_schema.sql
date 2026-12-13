@@ -1,4 +1,4 @@
--- The Opportunity Desk: initial schema and row-level security.
+-- Opendora: initial schema and row-level security.
 -- Apply through the Supabase SQL editor. Never expose the service-role key to the browser.
 
 create extension if not exists pgcrypto;
