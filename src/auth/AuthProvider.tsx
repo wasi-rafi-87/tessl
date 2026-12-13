@@ -37,11 +37,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refreshProfile = async () => {
-    if (!supabase || !session?.user.id) {
+    const client = supabase;
+    if (!client || !session?.user.id) {
       setProfile(null);
       return;
     }
-    const { data } = await supabase
+    const { data } = await client
       .from('profiles')
       .select('id,full_name,country,languages,skills,experience,work_preferences,role')
       .eq('id', session.user.id)
@@ -50,17 +51,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setLoading(false);
       return;
     }
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
+    client.auth.getSession().then(({ data }) => {
       if (!active) return;
       setSession(data.session);
       setLoading(false);
       if (data.session?.user) {
-        supabase
+        client
           .from('profiles')
           .select('id,full_name,country,languages,skills,experience,work_preferences,role')
           .eq('id', data.session.user.id)
@@ -70,12 +72,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
       }
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = client.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       if (!next) setProfile(null);
       else {
         window.setTimeout(async () => {
-          const { data: row } = await supabase
+          const { data: row } = await client
             .from('profiles')
             .select('id,full_name,country,languages,skills,experience,work_preferences,role')
             .eq('id', next.user.id)
@@ -98,7 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       refreshProfile,
       signOut: async () => {
-        if (supabase) await supabase.auth.signOut();
+        const client = supabase;
+        if (client) await client.auth.signOut();
       },
     }),
     [session, profile, loading],
