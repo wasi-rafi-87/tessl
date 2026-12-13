@@ -2,6 +2,7 @@ export type AssessmentOption = {
   label: string;
   detail: string;
   score: 0 | 1 | 2;
+  blocker?: boolean;
 };
 
 export type AssessmentQuestion = {
@@ -30,10 +31,11 @@ const options = (
   strong: string,
   partial: string,
   missing: string,
+  missingIsBlocker = false,
 ): AssessmentOption[] => [
   { label: strong, detail: 'I have checked this and can support it.', score: 2 },
   { label: partial, detail: 'I have started, but one or more details need checking.', score: 1 },
-  { label: missing, detail: 'I have not confirmed this yet.', score: 0 },
+  { label: missing, detail: 'I have not confirmed this yet.', score: 0, blocker: missingIsBlocker },
 ];
 
 export const assessmentDefinitions: AssessmentDefinition[] = [
@@ -49,7 +51,7 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
         id: 'country',
         prompt: 'Does the original provider explicitly accept applicants in your current country?',
         context: '“Remote” does not automatically mean worldwide. Look for an actual country list or location statement.',
-        options: options('Yes, my country is listed', 'The location wording is unclear', 'No, or my country is excluded'),
+        options: options('Yes, my country is listed', 'The location wording is unclear', 'No, or my country is excluded', true),
       },
       {
         id: 'onboarding',
@@ -61,13 +63,13 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
         id: 'requirements',
         prompt: 'Do you meet the stated language, age, device and experience requirements?',
         context: 'Separate mandatory conditions from preferences. Do not assume a preferred skill is compulsory.',
-        options: options('Yes, I meet the mandatory requirements', 'Some requirements need clarification', 'I do not meet one or more mandatory requirements'),
+        options: options('Yes, I meet the mandatory requirements', 'Some requirements need clarification', 'I do not meet one or more mandatory requirements', true),
       },
       {
         id: 'schedule',
         prompt: 'Can you meet the stated schedule, time-zone and work-arrangement conditions?',
         context: 'Check availability expectations, minimum hours, location restrictions and any on-site requirements.',
-        options: options('Yes, the arrangement works for me', 'I need to confirm my availability', 'No, the conditions do not fit'),
+        options: options('Yes, the arrangement works for me', 'I need to confirm my availability', 'No, the conditions do not fit', true),
       },
     ],
     recommendations: {
@@ -145,7 +147,7 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
         id: 'capacity',
         prompt: 'Can you realistically make time for onboarding and the expected workload?',
         context: 'Account for training, qualification tasks, task availability and unpaid waiting time.',
-        options: options('Yes, I have a realistic time plan', 'I need to adjust my schedule', 'I cannot commit to the stated workload'),
+        options: options('Yes, I have a realistic time plan', 'I need to adjust my schedule', 'I cannot commit to the stated workload', true),
       },
     ],
     recommendations: {
@@ -166,7 +168,7 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
         id: 'unit',
         prompt: 'Do you understand exactly what the rate is measured against?',
         context: 'It could be per hour worked, hour of accepted audio, task, approved item or completed milestone.',
-        options: options('Yes, the payment unit is explicit', 'The amount is shown but the unit is unclear', 'No rate or payment unit is stated'),
+        options: options('Yes, the payment unit is explicit', 'The amount is shown but the unit is unclear', 'No rate or payment unit is stated', true),
       },
       {
         id: 'approval',
@@ -178,13 +180,13 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
         id: 'payout',
         prompt: 'Can you receive payouts through a supported method in your country?',
         context: 'Confirm provider availability, withdrawal thresholds, fees, currency conversion and payout frequency.',
-        options: options('Yes, a supported method is confirmed', 'I need to verify fees or availability', 'I do not have a confirmed payout method'),
+        options: options('Yes, a supported method is confirmed', 'I need to verify fees or availability', 'I do not have a confirmed payout method', true),
       },
       {
         id: 'volume',
         prompt: 'Do you understand whether work volume and earnings are guaranteed?',
         context: 'A contractor or task marketplace may offer variable work, qualification queues or no minimum volume.',
-        options: options('Yes, the work-volume conditions are clear', 'I know availability can vary, but not the details', 'I assumed the displayed rate guarantees income'),
+        options: options('Yes, the work-volume conditions are clear', 'I know availability can vary, but not the details', 'I assumed the displayed rate guarantees income', true),
       },
     ],
     recommendations: {
@@ -202,6 +204,7 @@ export type AssessmentScore = {
   total: number;
   percent: number;
   complete: boolean;
+  hasBlocker: boolean;
   band: 'ready' | 'prepare' | 'verify' | null;
 };
 
@@ -227,12 +230,16 @@ export function calculateAssessmentScore(
   const total = assessment.questions.length;
   const complete = answered === total;
   const percent = total === 0 ? 0 : Math.round((scoreTotal / (total * 2)) * 100);
+  const hasBlocker = assessment.questions.some((question) =>
+    question.options.some((option) => option.score === answers[question.id] && option.blocker),
+  );
 
   return {
     answered,
     total,
     percent,
     complete,
-    band: complete ? (percent >= 80 ? 'ready' : percent >= 50 ? 'prepare' : 'verify') : null,
+    hasBlocker,
+    band: complete ? (hasBlocker || percent < 50 ? 'verify' : percent === 100 ? 'ready' : 'prepare') : null,
   };
 }
