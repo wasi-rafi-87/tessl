@@ -28,6 +28,7 @@ type Opportunity = {
   description: string;
   region: string;
   eligible_countries: string[];
+  excluded_countries?: string[];
   skills: string[];
   compensation_min: number | null;
   compensation_max: number | null;
@@ -403,7 +404,7 @@ function Verification({ status }: { status: Opportunity['verification_status'] }
 function OpportunityCard({ item }: { item: Opportunity }) {
   const preview = false;
   return <article className="opportunity-card" data-reveal>
-    <div className="opportunity-card-top"><span className="mono">{item.category}</span><Verification status={item.verification_status}/></div>
+    <div className="opportunity-card-top"><span className="mono">{item.category}</span><div className="opportunity-card-badges">{item.is_featured&&<span className="mono opportunity-featured-label">FEATURED</span>}<Verification status={item.verification_status}/></div></div>
     <div className="opportunity-card-main"><span className="mono card-org">{item.organisation}</span><Link to={'/jobs/' + item.slug} className="opportunity-title">{item.title}</Link><p>{item.summary}</p></div>
     <div className="opportunity-card-bottom"><span>{item.work_type}</span><span>{item.arrangement}</span><span>{preview ? 'Example record' : item.region}</span></div>
     <Link className="card-open" to={'/jobs/' + item.slug} aria-label={'Open ' + item.title}><ArrowUpRight size={18}/></Link>
@@ -444,6 +445,10 @@ function Jobs() {
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [country, setCountry] = useState('');
   const [showFilters, setShowFilters] = useState(true);
+  const availableCategories = useMemo(
+    () => Array.from(new Set([...categories.map((item) => item.name), ...items.map((item) => item.category).filter(Boolean)])).sort(),
+    [items],
+  );
   const results = useMemo(() => items.filter((x) => {
     const text = [x.title, x.organisation, x.summary, x.category, ...(x.skills || [])].join(' ').toLowerCase();
     const matchesText = !query || text.includes(query.toLowerCase());
@@ -454,7 +459,7 @@ function Jobs() {
   return <div className="page-wrap">
     <PageIntro eyebrow="THE OPPORTUNITY INDEX / 01" title={<>An open view<br/><em>of AI work.</em></>} copy="Explore with their sources and conditions attached. Country eligibility is shown only when the original terms support it." />
     <div className="catalogue-toolbar"><div className="catalogue-result mono">{loading ? 'CHECKING THE INDEX…' : results.length + ' RECORDS IN THIS VIEW'}</div><button className="filter-toggle" onClick={() => setShowFilters(!showFilters)}><Filter size={16}/> {showFilters ? 'Hide filters' : 'Show filters'}</button></div>
-    {showFilters && <div className="filter-panel"><label className="search-control"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles, skills, organisations…"/></label><select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{categories.map((x) => <option key={x.name}>{x.name}</option>)}</select><select value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Any country</option><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>United States</option><option>United Kingdom</option></select><button className="clear-button" onClick={() => {setQuery('');setCategory('');setCountry('');}}>Clear</button></div>}
+    {showFilters && <div className="filter-panel"><label className="search-control"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles, skills, organisations…"/></label><select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{availableCategories.map((name) => <option key={name}>{name}</option>)}</select><select value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Any country</option><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>United States</option><option>United Kingdom</option></select><button className="clear-button" onClick={() => {setQuery('');setCategory('');setCountry('');}}>Clear</button></div>}
     {!isSupabaseConfigured && <div className="preview-banner"><span className="mono">CURATED FIRST RELEASE · LIVE INTAKE NOT GUARANTEED</span><p>These are real source-linked listings and a clearly labelled talent network, not mock openings. “Needs rechecking” means you must confirm current intake and terms with the original provider before applying.</p></div>}
     {error && <div className="inline-error">{error}</div>}
     {loading ? <div className="loading-line">Loading opportunities…</div> : results.length ? <div className="opportunity-grid">{results.map((item) => <OpportunityCard key={item.id} item={item}/>)}</div> : <EmptyState title="No published opportunities match these filters." copy="Try a broader search or clear your filters. We publish only opportunities with a traceable source." action="Clear filters" href="/jobs" />}
@@ -806,6 +811,7 @@ function Admin() {
       description:String(fd.get('description')||''),
       region:countries.length?countries.join(', '):'Country eligibility not confirmed',
       eligible_countries:countries,
+      excluded_countries:String(fd.get('excluded_countries')||'').split(',').map(x=>x.trim()).filter(Boolean),
       skills,
       compensation_min:compensationMin,
       compensation_max:compensationMax,
@@ -938,10 +944,11 @@ function Admin() {
       <label>Opportunity title<input name="title" required minLength={4} maxLength={180} defaultValue={editingOpportunity?.title||''}/></label>
       <label>Organisation / platform<input name="organisation" required minLength={2} maxLength={180} defaultValue={editingOpportunity?.organisation||''}/></label>
       <label>URL slug<input name="slug" maxLength={180} defaultValue={editingOpportunity?.slug||''} placeholder="generated-from-title-if-empty"/></label>
-      <label>Category<select name="category" required defaultValue={editingOpportunity?.category||categories[0].name}>{categories.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
-      <label>Work type<select name="work_type" defaultValue={editingOpportunity?.work_type||'Project-based'}><option>Project-based</option><option>Contract</option><option>Full-time</option><option>Part-time</option><option>Freelance</option><option>Internship</option><option>Talent pool</option><option>Not stated</option></select></label>
-      <label>Arrangement<select name="arrangement" defaultValue={editingOpportunity?.arrangement||'Remote'}><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Flexible</option><option>Not stated</option></select></label>
+      <label>Category<input name="category" required maxLength={120} defaultValue={editingOpportunity?.category||categories[0].name} placeholder="AI evaluation & RLHF"/></label>
+      <label>Work type<input name="work_type" required maxLength={120} defaultValue={editingOpportunity?.work_type||'Project-based'} placeholder="Contract, full-time, project-based…"/></label>
+      <label>Work arrangement<input name="arrangement" required maxLength={120} defaultValue={editingOpportunity?.arrangement||'Remote'} placeholder="Remote, hybrid, on-site…"/></label>
       <label>Eligible countries (comma separated)<input name="eligible_countries" defaultValue={editingOpportunity?.eligible_countries?.join(', ')||''} placeholder="Bangladesh, India"/></label>
+      <label>Excluded countries (comma separated)<input name="excluded_countries" defaultValue={editingOpportunity?.excluded_countries?.join(', ')||''} placeholder="United States, Canada"/></label>
       <label className="form-wide">Short summary<input name="summary" required maxLength={500} defaultValue={editingOpportunity?.summary||''}/></label>
       <label className="form-wide">Full description<textarea name="description" rows={4} defaultValue={editingOpportunity?.description||''}/></label>
       <label>Skills (comma separated)<input name="skills" defaultValue={editingOpportunity?.skills?.join(', ')||''} placeholder="Research, writing"/></label>
