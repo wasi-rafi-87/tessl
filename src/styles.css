@@ -125,3 +125,53 @@
 @keyframes opendora-logo-float{0%,100%{translate:0 0;transform:translate(-50%,-50%) perspective(900px) rotateX(12deg) rotateY(-19deg) rotateZ(-8deg)}50%{translate:0 -12px;transform:translate(-50%,-50%) perspective(900px) rotateX(8deg) rotateY(13deg) rotateZ(-3deg)}}
 @media(max-width:700px){.online-status{min-width:0}.art-logo-core{width:43%;height:46%}}
 @media(prefers-reduced-motion:reduce){.art-logo-core{animation:none}}
+
+
+/* Mobile-first account and workspace usability */
+.auth-benefits{display:grid;gap:12px;margin-top:28px}
+.auth-benefits span{display:flex;align-items:center;gap:10px;font-size:12px;color:#5f5d57}
+.auth-benefits svg{color:var(--neon-red);flex:none}
+.auth-form{min-width:0}
+.auth-form label{display:grid;gap:8px;font-size:11px;font-weight:600}
+.auth-form input:not([type=checkbox]){width:100%;min-width:0;min-height:49px;padding:12px 13px;border:1px solid rgba(24,25,26,.2);border-radius:0;background:rgba(255,255,255,.48);color:var(--ink);font-size:16px}
+.auth-form input:not([type=checkbox]):focus{border-color:var(--neon-red);outline:2px solid rgba(255,23,68,.14);outline-offset:1px}
+.auth-form .button{min-height:52px;width:100%}
+.auth-callback{min-height:65vh;display:grid;place-items:center}
+.auth-callback-card{width:min(100%,620px);padding:clamp(24px,5vw,48px);background:#e5e1d8;border:1px solid var(--line)}
+.auth-callback-card h1{font-size:clamp(42px,7vw,76px);letter-spacing:-.075em;line-height:.95;margin:24px 0 14px}
+.auth-callback-card p{font-size:14px;line-height:1.7;color:#625f58;margin:0 0 25px;overflow-wrap:anywhere}
+.auth-callback-card .button{min-height:48px}
+.workspace-tabs{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.workspace-tabs button{white-space:nowrap;min-height:48px;flex:none}
+.tracker-row{min-width:0}
+.tracker-row>div:first-child{min-width:0}
+.tracker-row h3,.tracker-row small{overflow-wrap:anywhere}
+@media(max-width:700px){
+  .auth-page{width:100%;min-height:auto;padding:48px 18px 70px;gap:28px;grid-template-columns:minmax(0,1fr)}
+  .auth-copy h1{font-size:clamp(48px,13vw,68px);margin:25px 0 18px}
+  .auth-copy p{font-size:14px}
+  .auth-benefits{gap:10px;margin-top:18px}
+  .auth-form{width:100%;padding:20px 16px;gap:15px}
+  .auth-form h2{font-size:32px}
+  .auth-form label{font-size:12px}
+  .auth-form input:not([type=checkbox]){min-height:52px;font-size:16px}
+  .consent-stack{gap:14px}
+  .consent-stack label{font-size:12px;line-height:1.6}
+  .consent-stack input{width:19px;height:19px}
+  .consent-stack p{margin-left:29px;font-size:10px}
+  .auth-form .button{min-height:54px}
+  .auth-callback{min-height:55vh;padding:35px 18px}
+  .auth-callback-card{padding:24px 19px}
+  .auth-callback-card .button{width:100%}
+  .workspace-tabs{margin-left:-2px;margin-right:-2px}
+  .workspace-tabs button{padding:12px 13px;font-size:9px}
+  .tracker-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tracker-actions .button{grid-column:1/-1;width:100%;min-height:46px}
+  .tracker-actions .text-link,.tracker-actions .clear-button{min-height:42px;display:flex;align-items:center}
+  .passport-form input,.passport-form select,.passport-form textarea{min-height:48px;font-size:16px}
+  .passport-form textarea{min-height:120px}
+}
+@media(max-width:360px){
+  .auth-page{padding-left:14px;padding-right:14px}
+  .auth-form{padding:18px 13px}
+}
