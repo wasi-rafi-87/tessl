@@ -12,6 +12,7 @@ import { useAuth } from './auth/AuthProvider';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { getAuthRedirectUrl } from './auth/redirect';
 import DoraMascot from './DoraMascot';
+import { AssessmentHub, AssessmentRunner } from './Assessments';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -142,11 +143,32 @@ function App() {
   useReveal(location.pathname);
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [assessmentMenuOpen, setAssessmentMenuOpen] = useState(false);
+  const assessmentMenuRef = useRef<HTMLDivElement>(null);
   const [clock, setClock] = useState('');
   useEffect(() => {
     window.scrollTo(0, 0);
     setMenuOpen(false);
+    setAssessmentMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!assessmentMenuOpen) return;
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (event.target instanceof Node && !assessmentMenuRef.current?.contains(event.target)) {
+        setAssessmentMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAssessmentMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePress);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [assessmentMenuOpen]);
   useEffect(() => {
     const update = () => setClock(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()) + ' · DHAKA UTC+6');
     update();
@@ -157,12 +179,34 @@ function App() {
   return (
     <div className="site-shell">
       <header className="topbar">
-        <Link to="/" className="brand" aria-label="Opendora home">
-          <span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span>
-          <span className="brand-word">OPENDORA</span>
-          <span className="brand-divider" />
-          <span className="brand-current">AI WORK INTELLIGENCE</span>
-        </Link>
+        <div className="brand-assessment-wrap" ref={assessmentMenuRef}>
+          <button
+            type="button"
+            className="brand brand-assessment-trigger"
+            aria-label="Open Opendora assessment options"
+            aria-expanded={assessmentMenuOpen}
+            aria-controls="opendora-assessment-menu"
+            onClick={() => setAssessmentMenuOpen((open) => !open)}
+          >
+            <span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="" /></span>
+            <span className="brand-word">OPENDORA</span>
+            <span className="brand-divider" />
+            <span className="brand-current">AI WORK INTELLIGENCE</span>
+            <ChevronDown size={13} className={assessmentMenuOpen ? 'brand-menu-chevron is-open' : 'brand-menu-chevron'} />
+          </button>
+          {assessmentMenuOpen && (
+            <nav className="brand-assessment-menu" id="opendora-assessment-menu" aria-label="Opendora assessment options">
+              <span className="brand-assessment-menu-kicker">ASSESSMENT STUDIO / 04 QUICK CHECKS</span>
+              <Link to="/assessments" onClick={() => setAssessmentMenuOpen(false)} className="brand-assessment-menu-all">
+                View all assessments <ArrowUpRight size={14} />
+              </Link>
+              <Link to="/assessments/eligibility" onClick={() => setAssessmentMenuOpen(false)}>01 <span>Eligibility check</span><ArrowUpRight size={13} /></Link>
+              <Link to="/assessments/skills" onClick={() => setAssessmentMenuOpen(false)}>02 <span>Skills readiness</span><ArrowUpRight size={13} /></Link>
+              <Link to="/assessments/application" onClick={() => setAssessmentMenuOpen(false)}>03 <span>Application readiness</span><ArrowUpRight size={13} /></Link>
+              <Link to="/assessments/payment" onClick={() => setAssessmentMenuOpen(false)}>04 <span>Payment readiness</span><ArrowUpRight size={13} /></Link>
+            </nav>
+          )}
+        </div>
         <nav className="top-navigation" aria-label="Main navigation">
           {[['Home', '/'], ['Opportunities', '/jobs'], ['Explore', '/explore'], ['Intelligence', '/intelligence']].map(([label, href]) => <Link key={href} to={href} className={location.pathname === href || (href !== '/' && location.pathname.startsWith(href)) ? 'active' : ''}>{label}</Link>)}
         </nav>
@@ -206,6 +250,8 @@ function App() {
           <Route path="/intelligence/:slug" element={<ArticleDetail />} />
           <Route path="/saved" element={<Saved />} />
           <Route path="/passport" element={<Passport />} />
+          <Route path="/assessments" element={<AssessmentHub />} />
+          <Route path="/assessments/:assessmentId" element={<AssessmentRunner />} />
           <Route path="/trust" element={<Trust />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/join" element={<AuthPage />} />
@@ -844,13 +890,26 @@ function Contact() {
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if(!supabase){setStatus('The enquiry service is not connected yet. Do not submit personal or sensitive information until account and contact services are enabled.');return;}
-    const fd=new FormData(e.currentTarget);setBusy(true);
+    const form=e.currentTarget;
+    const fd=new FormData(form);
     const isPrivacyRequest=inquiryType==='privacy_request';
-    const result=isPrivacyRequest
-      ? await supabase.from('data_subject_requests').insert({user_id:user?.id||null,requester_name:String(fd.get('name')),email:String(fd.get('email')),request_type:String(fd.get('privacy_request_type')||'access'),message:String(fd.get('message'))})
-      : await supabase.from('business_inquiries').insert({name:String(fd.get('name')),email:String(fd.get('email')),organisation:String(fd.get('organisation')||''),inquiry_type:inquiryType,message:String(fd.get('message'))});
-    setBusy(false);setStatus(result.error?'Your request could not be submitted. Please retry.':(isPrivacyRequest?'Your data-rights request has been received for identity review.':'Thanks. Your enquiry has been received.'));
-    if(!result.error)e.currentTarget.reset();
+    setBusy(true);
+    setStatus('');
+    try {
+      const result=isPrivacyRequest
+        ? await supabase.from('data_subject_requests').insert({user_id:user?.id||null,requester_name:String(fd.get('name')),email:String(fd.get('email')),request_type:String(fd.get('privacy_request_type')||'access'),message:String(fd.get('message'))})
+        : await supabase.from('business_inquiries').insert({name:String(fd.get('name')),email:String(fd.get('email')),organisation:String(fd.get('organisation')||''),inquiry_type:inquiryType,message:String(fd.get('message'))});
+      if(result.error) {
+        setStatus('Your request could not be submitted. Please retry.');
+        return;
+      }
+      setStatus(isPrivacyRequest?'Your data-rights request has been received for identity review.':'Thanks. Your enquiry has been received.');
+      form.reset();
+    } catch {
+      setStatus('The service could not be reached. Your request was not confirmed; please retry.');
+    } finally {
+      setBusy(false);
+    }
   }
   return <div className="page-wrap"><PageIntro eyebrow="PARTNERS & SUPPORT / 09" title={<>A clear route<br/><em>to the right team.</em></>} copy="Contact Opendora about partnerships, opportunity corrections or your personal-data rights. Share only the information needed to respond. You can also email wasiuzzaman87@gmail.com."/><form className="passport-form contact-form" onSubmit={submit}><label>Your name<input name="name" required maxLength={120}/></label><label>Contact email<input name="email" required type="email" maxLength={254}/></label>{inquiryType!=='privacy_request'&&<label>Organisation<input name="organisation" maxLength={160}/></label>}<label>Request type<select name="type" value={inquiryType} onChange={e=>setInquiryType(e.target.value)}><option value="partnership">Partnership</option><option value="opportunity">Submit or correct an opportunity</option><option value="research">Research / intelligence</option><option value="privacy_request">Personal data / privacy request</option><option value="other">Other</option></select></label>{inquiryType==='privacy_request'&&<label>What would you like to do?<select name="privacy_request_type"><option value="access">Access a copy of my data</option><option value="portability">Receive my data in a portable format</option><option value="correction">Correct or update my data</option><option value="withdraw_consent">Withdraw consent / object to processing</option><option value="deletion">Request deletion of my data</option></select></label>}<label className="form-wide">How can we help?<textarea name="message" required minLength={20} maxLength={3000} rows={5}/></label><div className="form-actions"><button className="button button-ink" disabled={busy}>{busy?'Sending…':'Send request'} <ArrowUpRight size={16}/></button>{status&&<span>{status}</span>}</div><p className="form-small form-wide">For privacy requests, we may need to verify your identity before acting. Never include passwords, national ID numbers, payment credentials, health information or other sensitive data in the message.</p></form></div>;
 }
@@ -895,7 +954,7 @@ function NotFound() {
 
 function Footer() {
   const { user, signOut } = useAuth();
-  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span><span className="brand-word">OPENDORA</span></Link><p>A clearer way to navigate AI work. Discover opportunities with their sources, eligibility and terms in view.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL OPPORTUNITY</span></div><div className="footer-col"><span className="mono">OPENDORA</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join Opendora</Link>}<Link to="/trust">Trust & verification</Link><Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} OPENDORA</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
+  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span><span className="brand-word">OPENDORA</span></Link><p>A clearer way to navigate AI work. Discover opportunities with their sources, eligibility and terms in view.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL OPPORTUNITY</span></div><div className="footer-col"><span className="mono">OPENDORA</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link><Link to="/assessments">Assessments</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join Opendora</Link>}<Link to="/trust">Trust & verification</Link><Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} OPENDORA</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
 }
 
 export default App;
