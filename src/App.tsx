@@ -1038,12 +1038,16 @@ function AuthPage() {
   const [name,setName]=useState('');
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
+  const [confirmationPending,setConfirmationPending]=useState(false);
+  const [confirmationEmail,setConfirmationEmail]=useState('');
   if (user) return <Navigate to="/saved" replace/>;
+
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage('');
+    setConfirmationPending(false);
     if (!supabase) { setMessage('Account access is not configured yet. Please try again later.'); return; }
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail=email.trim().toLowerCase();
     const formData=new FormData(e.currentTarget);
     if(mode==='signup'&&(formData.get('privacy_consent')!=='on'||formData.get('terms_accepted')!=='on')) {
       setMessage('Please read and accept the Privacy Notice and Terms before creating an account.');
@@ -1054,34 +1058,69 @@ function AuthPage() {
       if(mode==='signup') {
         const acceptedAt=new Date().toISOString();
         const {error,data}=await supabase.auth.signUp({
-          email: normalizedEmail,
+          email:normalizedEmail,
           password,
           options:{
-            emailRedirectTo: getAuthRedirectUrl(window.location.origin),
+            emailRedirectTo:getAuthRedirectUrl(window.location.origin),
             data:{
               full_name:name.trim(),
               privacy_notice_version:'opendora-privacy-2026-12-13-v1',
               privacy_consent_at:acceptedAt,
               terms_version:'opendora-terms-2026-12-13-v1',
-              terms_accepted_at:acceptedAt
-            }
-          }
+              terms_accepted_at:acceptedAt,
+            },
+          },
         });
-        if (error) throw error;
-        if (data.session) {
-          navigate('/saved', { replace: true });
-        } else {
-          setMessage('Your account was created, but email confirmation is still required by the authentication settings. Please contact Opendora support before trying again.');
+        if(error)throw error;
+
+        if(data.session&&data.user) {
+          const [profileResult,consentResult]=await Promise.all([
+            supabase.from('profiles').select('id').eq('id',data.user.id).maybeSingle(),
+            supabase.from('consent_records').select('consent_type').eq('user_id',data.user.id),
+          ]);
+          if(profileResult.error||!profileResult.data||consentResult.error||(consentResult.data||[]).length<2) {
+            setMessage('Your account was created. The initial profile and consent records are being checked; open your workspace and contact support if your profile does not appear.');
+          } else {
+            setMessage('Account created and your profile plus two consent receipts are stored securely.');
+          }
+          navigate('/saved',{replace:true});
+          return;
         }
+
+        setConfirmationEmail(normalizedEmail);
+        setConfirmationPending(true);
+        setMessage('Your sign-up request was received. Check your inbox and spam folder for a confirmation link. Once confirmed, return here and sign in. Your profile and consent records are created by the secure signup trigger.');
       } else {
         const {data,error}=await supabase.auth.signInWithPassword({email:normalizedEmail,password});
-        if (error) throw error;
-        if (data.session) navigate('/saved', { replace: true });
+        if(error)throw error;
+        if(data.session)navigate('/saved',{replace:true});
       }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'We could not complete that request. Please try again.');
-    } finally { setBusy(false); }
+    } catch(error) {
+      setMessage(error instanceof Error?error.message:'We could not complete that request. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
+
+  async function resendConfirmation() {
+    if(!supabase||!confirmationEmail)return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const {error}=await supabase.auth.resend({
+        type:'signup',
+        email:confirmationEmail,
+        options:{emailRedirectTo:getAuthRedirectUrl(window.location.origin)},
+      });
+      if(error)throw error;
+      setMessage('A new confirmation request was sent. Check your inbox and spam folder.');
+    } catch(error) {
+      setMessage(error instanceof Error?error.message:'We could not resend the confirmation email. Please retry later.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return <div className="auth-page">
     <div className="auth-copy"><Kicker>YOUR WORKSPACE / 08</Kicker>
       <h1>A clearer next<br/><em>move starts here.</em></h1>
@@ -1093,7 +1132,7 @@ function AuthPage() {
       <h2>{mode==='signup'?'Join Opendora.':'Sign in.'}</h2>
       {mode==='signup'&&<label>Your name<input autoComplete="name" required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label>}
       <label>Email address<input autoComplete="email" inputMode="email" required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
-      <label>Password<input autoComplete={mode==='signup'?'new-password':'current-password'} required type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+      <label>Password<input autoComplete={mode==='signup'?'new-password':'current-password'} required type="password" minLength={10} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 10 characters"/></label>
       {mode==='signup'&&<div className="consent-stack">
         <label><input type="checkbox" name="privacy_consent" required/> <span>I have read the <Link to="/privacy">Privacy Notice</Link> and consent to the use of my information to operate my Opendora account.</span></label>
         <label><input type="checkbox" name="terms_accepted" required/> <span>I agree to the <Link to="/terms">Terms of Use</Link>.</span></label>
@@ -1101,8 +1140,9 @@ function AuthPage() {
       </div>}
       <button className="button button-ink" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button>
       {message&&<p className="form-message" role="status" aria-live="polite">{message}</p>}
-      <button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');}}>{mode==='signup'?'Already have an account? Sign in':'New to Opendora? Create an account'}</button>
-      <p className="form-small">Free MVP access: email verification is temporarily disabled, so email ownership is not verified. Use an address you control and keep your password private. You may request access to, correction of, or deletion of your personal information through the contact page.</p>
+      {confirmationPending&&<button type="button" className="switch-auth" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}
+      <button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');setConfirmationPending(false);}}>{mode==='signup'?'Already have an account? Sign in':'New to Opendora? Create an account'}</button>
+      <p className="form-small">Account creation stores your profile and the accepted Privacy Notice and Terms versions. Email confirmation follows the active Supabase authentication settings. Use an email address you control and keep your password private.</p>
     </form>
   </div>;
 }
