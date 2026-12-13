@@ -707,3 +707,114 @@
   flex:none;
   accent-color:var(--neon-red);
 }
+
+
+/* Editable opportunities and precise public placement controls. */
+.admin-editor-heading{
+  display:grid;
+  gap:8px;
+  padding:4px 0 12px;
+  border-bottom:1px solid var(--line);
+}
+.admin-editor-heading>.mono{
+  color:var(--neon-red-deep);
+  font-size:8px;
+  letter-spacing:.1em;
+}
+.admin-editor-heading strong{
+  font-size:22px;
+  letter-spacing:-.05em;
+}
+.admin-placement-editor{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px 18px;
+  padding:17px;
+  border:1px solid var(--line);
+  background:rgba(24,25,26,.025);
+}
+.admin-placement-editor>.mono{grid-column:1/-1;color:var(--neon-red-deep);font-size:8px;letter-spacing:.1em}
+.admin-placement-editor label{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:#625f58;
+  font-size:11px;
+  font-weight:500;
+}
+.admin-placement-editor label:has(input[type="number"]){display:grid;grid-template-columns:1fr;align-items:start}
+.admin-placement-editor input[type="checkbox"]{width:17px;height:17px;flex:none;accent-color:var(--neon-red)}
+.admin-placement-editor input[type="number"]{width:100%;min-height:42px;padding:9px;border:1px solid var(--line);background:rgba(255,255,255,.55);color:var(--ink)}
+.admin-placement-editor small{color:var(--muted);font-size:9px;line-height:1.5}
+.admin-job-list{display:grid;gap:11px;margin-top:17px}
+.admin-job-record{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(310px,.9fr);
+  gap:20px;
+  padding:19px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.2);
+}
+.admin-job-record-main>.mono{color:var(--neon-red-deep);font-size:8px;letter-spacing:.08em}
+.admin-job-record-main h3{margin:8px 0 12px;font-size:22px;line-height:1.08;letter-spacing:-.055em}
+.admin-job-record-meta{display:flex;flex-wrap:wrap;gap:6px}
+.admin-job-record-meta span{
+  padding:5px 7px;
+  border:1px solid var(--line);
+  color:#6b6861;
+  font:8px var(--mono);
+  text-transform:uppercase;
+}
+.admin-job-record-meta span:first-child{color:var(--neon-red-deep)}
+.admin-job-placement-controls{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-content:start;
+  gap:9px;
+}
+.admin-job-placement-controls>label{
+  display:grid;
+  gap:6px;
+  color:#6b6861;
+  font:8px var(--mono);
+  text-transform:uppercase;
+}
+.admin-job-placement-controls select,.admin-job-placement-controls input{
+  width:100%;
+  min-width:0;
+  min-height:38px;
+  padding:7px 9px;
+  border:1px solid var(--line);
+  border-radius:0;
+  background:var(--paper);
+  color:var(--ink);
+  font:10px var(--mono);
+}
+.admin-job-actions{
+  grid-column:1/-1;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:7px;
+  padding-top:8px;
+  border-top:1px solid var(--line);
+}
+.admin-job-actions .button{min-height:36px;padding:0 10px;font-size:9px}
+.admin-job-actions .text-link{margin-left:auto;font-size:10px}
+.admin-placement-editor input:focus,.admin-job-placement-controls input:focus,.admin-job-placement-controls select:focus{
+  outline:2px solid var(--neon-red);
+  outline-offset:2px;
+}
+@media(max-width:800px){
+  .admin-job-record{grid-template-columns:1fr}
+  .admin-job-placement-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:550px){
+  .admin-placement-editor{grid-template-columns:1fr;padding:13px}
+  .admin-placement-editor>.mono{grid-column:auto}
+  .admin-job-record{padding:14px}
+  .admin-job-placement-controls{grid-template-columns:1fr 1fr}
+  .admin-job-actions{display:grid;grid-template-columns:1fr 1fr}
+  .admin-job-actions .button{width:100%}
+  .admin-job-actions .text-link{margin:0}
+}
