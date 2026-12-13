@@ -758,6 +758,7 @@ function AuthCallback() {
 
 function AuthPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [mode,setMode]=useState<'signin'|'signup'>('signup');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
@@ -794,11 +795,15 @@ function AuthPage() {
           }
         });
         if (error) throw error;
-        setMessage(data.session ? 'Your account is ready. Opening your workspace…' : 'Account created. Open the newest confirmation email. The link will return you to Opendora automatically.');
+        if (data.session) {
+          navigate('/saved', { replace: true });
+        } else {
+          setMessage('Your account was created, but email confirmation is still required by the authentication settings. Please contact Opendora support before trying again.');
+        }
       } else {
-        const {error}=await supabase.auth.signInWithPassword({email:normalizedEmail,password});
+        const {data,error}=await supabase.auth.signInWithPassword({email:normalizedEmail,password});
         if (error) throw error;
-        setMessage('Signed in successfully. Opening your workspace…');
+        if (data.session) navigate('/saved', { replace: true });
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'We could not complete that request. Please try again.');
@@ -824,7 +829,7 @@ function AuthPage() {
       <button className="button button-ink" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button>
       {message&&<p className="form-message" role="status" aria-live="polite">{message}</p>}
       <button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');}}>{mode==='signup'?'Already have an account? Sign in':'New to Opendora? Create an account'}</button>
-      <p className="form-small">Use the newest email confirmation link. If it has expired, return here and create a fresh request. You may request access to, correction of, or deletion of your personal information through the contact page.</p>
+      <p className="form-small">Free MVP access: email verification is temporarily disabled, so email ownership is not verified. Use an address you control and keep your password private. You may request access to, correction of, or deletion of your personal information through the contact page.</p>
     </form>
   </div>;
 }
