@@ -11,6 +11,17 @@ begin
 end;
 $$;
 
+create table if not exists public.consent_records (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  consent_type text not null check (consent_type in ('privacy_notice','terms')),
+  version text not null,
+  accepted_at timestamptz not null,
+  source text not null default 'signup',
+  created_at timestamptz not null default now(),
+  unique(user_id, consent_type, version)
+);
+
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null default '' check (char_length(full_name) <= 120),
@@ -34,6 +45,22 @@ begin
   insert into public.profiles (id, full_name)
   values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name',''))
   on conflict (id) do nothing;
+
+  if coalesce(new.raw_user_meta_data ->> 'privacy_notice_version','') <> ''
+     and coalesce(new.raw_user_meta_data ->> 'privacy_consent_at','') <> '' then
+    insert into public.consent_records (user_id, consent_type, version, accepted_at)
+    values (new.id, 'privacy_notice', new.raw_user_meta_data ->> 'privacy_notice_version',
+            (new.raw_user_meta_data ->> 'privacy_consent_at')::timestamptz)
+    on conflict (user_id, consent_type, version) do nothing;
+  end if;
+
+  if coalesce(new.raw_user_meta_data ->> 'terms_version','') <> ''
+     and coalesce(new.raw_user_meta_data ->> 'terms_accepted_at','') <> '' then
+    insert into public.consent_records (user_id, consent_type, version, accepted_at)
+    values (new.id, 'terms', new.raw_user_meta_data ->> 'terms_version',
+            (new.raw_user_meta_data ->> 'terms_accepted_at')::timestamptz)
+    on conflict (user_id, consent_type, version) do nothing;
+  end if;
   return new;
 end;
 $$;
@@ -154,6 +181,19 @@ create table if not exists public.business_inquiries (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.data_subject_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null default auth.uid(),
+  requester_name text not null check (char_length(requester_name) between 2 and 120),
+  email text not null check (char_length(email) between 5 and 254),
+  request_type text not null check (request_type in ('access','portability','correction','withdraw_consent','deletion')),
+  message text not null check (char_length(message) between 20 and 3000),
+  status text not null default 'new' check (status in ('new','in_review','completed','declined')),
+  response_notes text not null default '',
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+
 create index if not exists opportunities_status_published_idx on public.opportunities(publication_status, published_at desc);
 create index if not exists opportunities_category_idx on public.opportunities(category);
 create index if not exists applications_user_updated_idx on public.applications(user_id, updated_at desc);
@@ -170,12 +210,31 @@ drop trigger if exists applications_updated_at on public.applications;
 create trigger applications_updated_at before update on public.applications for each row execute procedure public.set_updated_at();
 
 alter table public.profiles enable row level security;
+alter table public.consent_records enable row level security;
+alter table public.data_subject_requests enable row level security;
 alter table public.opportunities enable row level security;
 alter table public.articles enable row level security;
 alter table public.saved_opportunities enable row level security;
 alter table public.applications enable row level security;
 alter table public.verification_events enable row level security;
 alter table public.business_inquiries enable row level security;
+
+-- Consent receipts: users may view their own receipts; only the signup trigger writes them.
+drop policy if exists "consent_records_select_own" on public.consent_records;
+create policy "consent_records_select_own" on public.consent_records for select to authenticated using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "consent_records_admin_all" on public.consent_records;
+create policy "consent_records_admin_all" on public.consent_records for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Data-rights requests: visitors may submit requests; only admins may read or process them.
+drop policy if exists "data_requests_public_insert" on public.data_subject_requests;
+create policy "data_requests_public_insert" on public.data_subject_requests for insert to anon, authenticated with check (
+  (user_id is null or user_id = auth.uid()) and
+  char_length(trim(requester_name)) >= 2 and
+  char_length(trim(email)) >= 5 and
+  char_length(trim(message)) >= 20
+);
+drop policy if exists "data_requests_admin_all" on public.data_subject_requests;
+create policy "data_requests_admin_all" on public.data_subject_requests for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Profiles: authenticated users can read and update only their own safe fields.
 drop policy if exists "profiles_select_own" on public.profiles;
@@ -247,10 +306,15 @@ create policy "inquiries_admin_all" on public.business_inquiries for all to auth
 grant usage on schema public to anon, authenticated;
 grant select on public.opportunities, public.articles to anon, authenticated;
 grant select on public.profiles to authenticated;
+grant select on public.consent_records to authenticated;
+grant insert on public.data_subject_requests to anon, authenticated;
+grant select, update on public.data_subject_requests to authenticated;
 grant select, insert, delete on public.saved_opportunities to authenticated;
 grant insert, update, delete on public.opportunities, public.articles to authenticated;
 grant select, insert, update, delete on public.applications to authenticated;
 grant insert on public.business_inquiries to anon, authenticated;
 grant select, update, delete on public.business_inquiries to authenticated;
 grant select, insert, update, delete on public.verification_events to authenticated;
+grant select, insert, update, delete on public.consent_records to authenticated;
+grant select, insert, update, delete on public.data_subject_requests to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;

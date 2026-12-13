@@ -568,7 +568,7 @@ function Saved() {
     setMessage('Opportunity added to your application tracker.');
   }
   return <div className="page-wrap">
-    <PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Every next move,<br/><em>in one place.</em></>} copy="Your saved opportunities and application stages are private to your account and synchronised to your sign-in."/>
+    <PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Every next move,<br/><em>in one place.</em></>} copy="Your saved opportunities and application stages are private to your account when account services are enabled."/>
     <div className="workspace-stats"><div><span className="mono">SAVED ROLES</span><strong>{savedItems.length}</strong></div><div><span className="mono">TRACKED ROLES</span><strong>{records.length}</strong></div><div><span className="mono">IN PROGRESS</span><strong>{records.filter(x=>!['rejected','closed','accepted'].includes(x.status)).length}</strong></div></div>
     <div className="workspace-tabs"><button className={tab==='saved'?'active':''} onClick={()=>setTab('saved')}>Saved opportunities ({savedItems.length})</button><button className={tab==='applications'?'active':''} onClick={()=>setTab('applications')}>Application tracker ({records.length})</button></div>
     {message&&<div className="form-message">{message}</div>}
@@ -628,11 +628,12 @@ function Admin() {
     const verifyPay=fd.get('verify_pay')==='on';
     const evidenceNotes=String(fd.get('evidence_notes')||'').trim();
     const wantsPublish=fd.get('publication_status')==='published';
-    const fullyChecked=verifySource&&verifyCountry&&verifyPay&&evidenceNotes.length>=20;
-    if(wantsPublish&&!fullyChecked){setMessage('Publishing requires source, eligibility and compensation checks plus review notes. Keep the record as a draft until these are complete.');return;}
+    const sourceAndEligibilityChecked=verifySource&&verifyCountry&&evidenceNotes.length>=20;
+    const fullyChecked=sourceAndEligibilityChecked&&verifyPay;
+    if(wantsPublish&&!sourceAndEligibilityChecked){setMessage('Publishing requires a checked original source, confirmed country eligibility and review evidence of at least 20 characters. Keep the record as a draft until these checks are complete.');return;}
     setSaving(true);setMessage('');
     const now=new Date().toISOString();
-    const verificationStatus=fullyChecked?'verified':(verifySource?'needs_recheck':'unconfirmed');
+    const verificationStatus=fullyChecked?'verified':(sourceAndEligibilityChecked?'needs_recheck':'unconfirmed');
     const payload={
       slug:String(fd.get('slug')||title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')).slice(0,180),
       title,organisation,category:String(fd.get('category')||''),
@@ -652,17 +653,17 @@ function Admin() {
       application_url:applicationUrl||null,
       verification_status:verificationStatus,
       publication_status:wantsPublish?'published':'draft',
-      last_verified_at:fullyChecked?now:null,
+      last_verified_at:sourceAndEligibilityChecked?now:null,
       published_at:wantsPublish?now:null,
       created_by:user.id,
     };
     const {data,error}=await supabase.from('opportunities').insert(payload).select('id').single();
     if(error){setSaving(false);setMessage('Could not save the opportunity. Check required fields and try again.');return;}
-    if(fullyChecked){
+    if(sourceAndEligibilityChecked){
       const {error:verificationError}=await supabase.from('verification_events').insert({
         opportunity_id:data.id,
         reviewer_id:user.id,
-        result:'verified',
+        result:verificationStatus,
         checks:{source:verifySource,country_eligibility:verifyCountry,compensation:verifyPay},
         evidence_notes:evidenceNotes,
         evidence_url:sourceUrl,
@@ -672,7 +673,7 @@ function Admin() {
         setSaving(false);setMessage('The listing was saved as a draft because its verification event could not be recorded.');await loadRows();return;
       }
     }
-    setSaving(false);setMessage(wantsPublish?'Opportunity published. Confirm the original source remains live.':'Draft saved to the opportunity index.');
+    setSaving(false);setMessage(wantsPublish?(fullyChecked?'Published with verified source, eligibility and compensation checks.':'Published transparently as Needs rechecking because compensation has not been confirmed.'):'Draft saved to the opportunity index.');
     form.reset();setShowForm(false);await loadRows();
   }
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="ADMIN / 07" title={<>Opendora<br/><em>operations.</em></>} copy="Authenticated administrator access is required."/><Link to="/join" className="button button-ink">Sign in <ArrowUpRight size={16}/></Link></div>;
@@ -699,9 +700,9 @@ function Admin() {
       <label className="form-wide">Original source URL<input name="source_url" type="url" required placeholder="https://official-platform.example/opportunity"/></label>
       <label className="form-wide">Application URL<input name="application_url" type="url" placeholder="https://official-platform.example/apply"/></label>
       <div className="form-wide verification-checklist"><span className="mono">VERIFICATION CHECKS</span><label><input name="verify_source" type="checkbox"/> Original source checked</label><label><input name="verify_country" type="checkbox"/> Country eligibility checked</label><label><input name="verify_pay" type="checkbox"/> Compensation and payment unit checked</label></div>
-      <label className="form-wide">Review evidence / notes (minimum 20 characters to verify)<textarea name="evidence_notes" rows={3} placeholder="Describe what was checked and what source evidence supports the decision."/></label>
-      <label>Publication state<select name="publication_status"><option value="draft">Save as draft</option><option value="published">Publish (requires all checks)</option></select></label>
-      <div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save opportunity'} <Check size={15}/></button><span>Publishing a verified record makes it visible to everyone.</span></div>
+      <label className="form-wide">Review evidence / notes (minimum 20 characters to publish)<textarea name="evidence_notes" rows={3} placeholder="Describe what was checked and what source evidence supports the decision."/></label>
+      <label>Publication state<select name="publication_status"><option value="draft">Save as draft</option><option value="published">Publish (source + eligibility checked)</option></select></label>
+      <div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save opportunity'} <Check size={15}/></button><span>Publishing requires source and eligibility checks. Missing rates stay marked Needs rechecking.</span></div>
     </form>}
     {loading?<div className="loading-line">Loading admin records…</div>:rows.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.organisation}</span><h3>{x.title}</h3><small>{x.verification_status} · {(x as any).publication_status}</small></div><Link to={'/jobs/'+x.slug} className="text-link">View <ArrowUpRight size={14}/></Link></div>)}
   </div>;
@@ -719,9 +720,20 @@ function AuthPage() {
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();setMessage('');
     if (!supabase) {setMessage('Account access is not configured yet. You can still explore the public opportunity index.');return;}
+    const formData=new FormData(e.currentTarget);
+    if(mode==='signup'&&(formData.get('privacy_consent')!=='on'||formData.get('terms_accepted')!=='on')) {
+      setMessage('Please read and accept the Privacy Notice and Terms before creating an account.');return;
+    }
     setBusy(true);
     if(mode==='signup') {
-      const {error,data}=await supabase.auth.signUp({email,password,options:{data:{full_name:name}}});
+      const acceptedAt=new Date().toISOString();
+      const {error,data}=await supabase.auth.signUp({email,password,options:{data:{
+        full_name:name,
+        privacy_notice_version:'opendora-privacy-2026-12-13-v1',
+        privacy_consent_at:acceptedAt,
+        terms_version:'opendora-terms-2026-12-13-v1',
+        terms_accepted_at:acceptedAt
+      }}});
       setMessage(error?error.message:(data.session?'Your account is ready.':'Check your email to confirm your account, then sign in.'));
     } else {
       const {error}=await supabase.auth.signInWithPassword({email,password});
@@ -729,34 +741,67 @@ function AuthPage() {
     }
     setBusy(false);
   }
-  return <div className="auth-page"><div className="auth-copy"><Kicker>YOUR WORKSPACE / 08</Kicker><h1>A clearer next<br/><em>move starts here.</em></h1><p>Save opportunities, keep your eligibility information together and track your applications privately.</p></div><form className="auth-form" onSubmit={submit}><span className="mono">{mode==='signup'?'CREATE YOUR ACCOUNT':'WELCOME BACK'}</span><h2>{mode==='signup'?'Join Opendora.':'Sign in.'}</h2>{mode==='signup'&&<label>Your name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label>}<label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input required type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="button button-ink" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button>{message&&<p className="form-message">{message}</p>}<button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');}}>{mode==='signup'?'Already have an account? Sign in':'New to Opendora? Create an account'}</button><p className="form-small">Your passport and application records remain private to your account. We do not sell job applications or guarantee employment.</p></form></div>;
+  return <div className="auth-page"><div className="auth-copy"><Kicker>YOUR WORKSPACE / 08</Kicker><h1>A clearer next<br/><em>move starts here.</em></h1><p>Save opportunities, keep your eligibility information together and track your applications privately.</p></div><form className="auth-form" onSubmit={submit}><span className="mono">{mode==='signup'?'CREATE YOUR ACCOUNT':'WELCOME BACK'}</span><h2>{mode==='signup'?'Join Opendora.':'Sign in.'}</h2>{mode==='signup'&&<label>Your name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label>}<label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input required type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+    {mode==='signup'&&<div className="consent-stack">
+      <label><input type="checkbox" name="privacy_consent" required/> I have read the <Link to="/privacy">Privacy Notice</Link> and consent to the use of my information to operate my Opendora account.</label>
+      <label><input type="checkbox" name="terms_accepted" required/> I agree to the <Link to="/terms">Terms of Use</Link>.</label>
+      <p>Opendora's first version is intended for adults aged 18 or older. Do not submit national ID numbers, banking credentials or sensitive personal information.</p>
+    </div>}
+    <button className="button button-ink" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button>{message&&<p className="form-message">{message}</p>}<button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');}}>{mode==='signup'?'Already have an account? Sign in':'New to Opendora? Create an account'}</button><p className="form-small">You may request access to, correction of, or deletion of your personal information through the contact page. We do not sell personal application histories or guarantee employment.</p></form></div>;
 }
-
 function Contact() {
+  const { user } = useAuth();
   const [status,setStatus]=useState('');
   const [busy,setBusy]=useState(false);
+  const [inquiryType,setInquiryType]=useState('partnership');
   async function submit(e:FormEvent<HTMLFormElement>) {
-    e.preventDefault();if(!supabase){setStatus('The enquiry form is not connected to a live inbox yet. Please use the published contact channel once available.');return;}
+    e.preventDefault();
+    if(!supabase){setStatus('The enquiry service is not connected yet. Do not submit personal or sensitive information until account and contact services are enabled.');return;}
     const fd=new FormData(e.currentTarget);setBusy(true);
-    const {error}=await supabase.from('business_inquiries').insert({name:String(fd.get('name')),email:String(fd.get('email')),organisation:String(fd.get('organisation')||''),inquiry_type:String(fd.get('type')||'partnership'),message:String(fd.get('message'))});
-    setBusy(false);setStatus(error?'Your enquiry could not be sent. Please retry.':'Thanks. Your enquiry has been received.');
-    if(!error)e.currentTarget.reset();
+    const isPrivacyRequest=inquiryType==='privacy_request';
+    const result=isPrivacyRequest
+      ? await supabase.from('data_subject_requests').insert({user_id:user?.id||null,requester_name:String(fd.get('name')),email:String(fd.get('email')),request_type:String(fd.get('privacy_request_type')||'access'),message:String(fd.get('message'))})
+      : await supabase.from('business_inquiries').insert({name:String(fd.get('name')),email:String(fd.get('email')),organisation:String(fd.get('organisation')||''),inquiry_type:inquiryType,message:String(fd.get('message'))});
+    setBusy(false);setStatus(result.error?'Your request could not be submitted. Please retry.':(isPrivacyRequest?'Your data-rights request has been received for identity review.':'Thanks. Your enquiry has been received.'));
+    if(!result.error)e.currentTarget.reset();
   }
-  return <div className="page-wrap"><PageIntro eyebrow="PARTNERS / 09" title={<>Build a more<br/><em>useful signal.</em></>} copy="For employers, AI platforms and research partners with credible opportunities, useful data or specialist insight."/><form className="passport-form contact-form" onSubmit={submit}><label>Your name<input name="name" required maxLength={120}/></label><label>Work email<input name="email" required type="email" maxLength={254}/></label><label>Organisation<input name="organisation" maxLength={160}/></label><label>Enquiry type<select name="type"><option value="partnership">Partnership</option><option value="opportunity">Submit an opportunity</option><option value="research">Research / intelligence</option><option value="other">Other</option></select></label><label className="form-wide">How can we help?<textarea name="message" required minLength={20} maxLength={3000} rows={5}/></label><div className="form-actions"><button className="button button-ink" disabled={busy}>{busy?'Sending…':'Send enquiry'} <ArrowUpRight size={16}/></button>{status&&<span>{status}</span>}</div><p className="form-small form-wide">Do not include passwords, identity documents, banking information or other sensitive data in this form.</p></form></div>;
+  return <div className="page-wrap"><PageIntro eyebrow="PARTNERS & SUPPORT / 09" title={<>A clear route<br/><em>to the right team.</em></>} copy="Contact Opendora about partnerships, opportunity corrections or your personal-data rights. Share only the information needed to respond."/><form className="passport-form contact-form" onSubmit={submit}><label>Your name<input name="name" required maxLength={120}/></label><label>Contact email<input name="email" required type="email" maxLength={254}/></label>{inquiryType!=='privacy_request'&&<label>Organisation<input name="organisation" maxLength={160}/></label>}<label>Request type<select name="type" value={inquiryType} onChange={e=>setInquiryType(e.target.value)}><option value="partnership">Partnership</option><option value="opportunity">Submit or correct an opportunity</option><option value="research">Research / intelligence</option><option value="privacy_request">Personal data / privacy request</option><option value="other">Other</option></select></label>{inquiryType==='privacy_request'&&<label>What would you like to do?<select name="privacy_request_type"><option value="access">Access a copy of my data</option><option value="portability">Receive my data in a portable format</option><option value="correction">Correct or update my data</option><option value="withdraw_consent">Withdraw consent / object to processing</option><option value="deletion">Request deletion of my data</option></select></label>}<label className="form-wide">How can we help?<textarea name="message" required minLength={20} maxLength={3000} rows={5}/></label><div className="form-actions"><button className="button button-ink" disabled={busy}>{busy?'Sending…':'Send request'} <ArrowUpRight size={16}/></button>{status&&<span>{status}</span>}</div><p className="form-small form-wide">For privacy requests, we may need to verify your identity before acting. Never include passwords, national ID numbers, payment credentials, health information or other sensitive data in the message.</p></form></div>;
 }
-
 function EmptyState({ title, copy, action, href }: { title:string; copy:string; action:string; href:string }) {
   return <div className="empty-state"><div className="empty-mark">OP<span>.</span></div><h2>{title}</h2><p>{copy}</p><Link to={href} className="button button-line">{action} <ArrowUpRight size={15}/></Link></div>;
 }
 
 function Privacy() {
-  return <div className="page-wrap"><PageIntro eyebrow="POLICY / 10" title={<>Your information<br/><em>stays yours.</em></>} copy="A plain-language draft of how Opendora handles account and workspace data. Final operator details and jurisdiction-specific terms must be reviewed before public launch."/><div className="legal-copy"><h2>What we collect</h2><p>When you create an account, we store the email address supplied to the authentication provider and the profile details you choose to save, such as country, languages, skills and work preferences.</p><h2>Workspace information</h2><p>Saved opportunities and application stages are linked to your account so they can be used across devices. Partner enquiry forms store the contact information and message you submit.</p><h2>How we use it</h2><p>We use this information to operate your account, save your preferences, manage your application tracker, respond to enquiries, protect the service and improve product reliability.</p><h2>Sharing and third parties</h2><p>We do not sell personal application histories. Authentication and database hosting are provided by configured infrastructure providers. Opendora does not submit job applications or send your passport to employers on your behalf.</p><h2>Your choices</h2><p>You can update profile information. A production launch must include a working data export and account deletion process. Until those controls are implemented and tested, do not submit sensitive personal information.</p><h2>Contact</h2><p>Use the contact page to submit a privacy or data request. The final public policy must identify the operating entity, contact details, applicable law and effective date before launch.</p><div className="policy-draft">POLICY DRAFT · NOT FINAL LEGAL ADVICE</div></div></div>;
+  return <div className="page-wrap"><PageIntro eyebrow="POLICY / 10" title={<>Your information<br/><em>stays yours.</em></>} copy="This first-version Privacy Notice explains what Opendora plans to collect, why it is used, where it is handled and how to exercise your data rights. The operating entity and hosting details must be completed before this notice is treated as final."/><div className="legal-meta"><span className="mono">DRAFT VERSION 1.0 · 13 DECEMBER 2026</span><span className="mono">BANGLADESH-FIRST SERVICE</span></div><div className="legal-copy">
+    <div className="policy-draft">PUBLICATION HOLD · INSERT THE LEGAL OPERATOR, CONTACT ADDRESS, PRIVACY EMAIL AND FINAL DATA-HOSTING REGION BEFORE ACTIVATING ACCOUNT SIGN-UP.</div>
+    <h2>1. Who is responsible</h2><p>Opendora is operated by <strong>[INSERT THE LEGAL NAME OF THE INDIVIDUAL OR ENTITY OPERATING OPENDORA]</strong>, with a service address at <strong>[INSERT REGISTERED OR BUSINESS ADDRESS]</strong>. For questions about personal information or to exercise a data right, contact <strong>[INSERT PRIVACY CONTACT EMAIL]</strong>. The operator's legal identity and address must be completed before this notice is published as final.</p>
+    <h2>2. Information we collect</h2><p>When account services are enabled, Opendora may process your name, email address, country of residence, languages, skills, experience level, work preferences, saved opportunities and application-tracker stages. When you contact us, we process your name, contact email, organisation (where relevant), request type and message. We also keep a record of the Privacy Notice and Terms versions accepted when an account is created.</p><p>Opendora does not need your national identity number, passport number, bank login, payment-card credentials, health details, biometric information or other sensitive personal data to provide its first-version service. Do not submit those details.</p>
+    <h2>3. Why we use it</h2><p>We use account information to create and secure your account, remember preferences, save opportunities, maintain your application tracker, respond to support and partner enquiries, investigate listing corrections, process data-rights requests, protect the service and keep required processing records. We do not sell personal application histories. We do not submit job applications or share your eligibility passport with employers on your behalf.</p>
+    <h2>4. Consent and your choices</h2><p>Account creation requires an affirmative acceptance of the Privacy Notice and Terms. The version and acceptance timestamp are recorded. You may withdraw consent or object to processing by sending a request through <Link to="/contact">Contact Opendora</Link>. Withdrawal does not make earlier lawful processing retrospectively unlawful, and some records may need to be retained where a legal obligation applies.</p>
+    <h2>5. Who may process information</h2><p>Opendora uses third-party infrastructure to host the website, authentication and database services. The intended providers are Vercel for website hosting and Supabase for authentication and database services. Their applicable data-processing terms and sub-processors must be reviewed and recorded before account services are activated. The final hosting region and any cross-border transfer safeguards will be disclosed here once the production configuration is confirmed. Employer and platform websites linked from Opendora operate under their own privacy notices.</p>
+    <h2>6. How long we keep it</h2><p>Account information is intended to be retained while your account is active and for a limited period after closure where needed to complete a request, resolve a dispute, prevent abuse or meet legal obligations. Processing records will be maintained for the period required by applicable law, including the statutory recordkeeping requirement where it applies. Opendora will not retain personal information longer than is necessary for the stated purpose or legal obligation. The operational retention schedule must be approved before launch.</p>
+    <h2>7. Your data rights</h2><p>Subject to applicable law and verification of your identity, you may request access to your personal information, a copy in a usable format, correction of inaccurate or incomplete information, withdrawal of consent or objection to processing, and deletion where the legal conditions for deletion are met. You may submit a request through <Link to="/contact">the privacy request form</Link>. We may ask for proportionate information to confirm that the request comes from you. Some records may be retained where a legal obligation or other lawful exception applies; we will explain any refusal or limitation.</p>
+    <h2>8. Security and incidents</h2><p>Opendora is designed to use account-level access controls, row-level database security and encrypted infrastructure connections. No online service can promise absolute security. We will investigate suspected incidents, take steps to contain and remediate them, and make any notifications required by applicable law and the rules then in force. Security controls and backup deletion procedures must be tested before real personal information is accepted.</p>
+    <h2>9. Children</h2><p>The first version is intended for adults aged 18 or older. We do not knowingly invite children to create accounts. A parent or lawful representative may contact us if they believe a child has submitted personal information.</p>
+    <h2>10. Changes and complaints</h2><p>We may update this notice when the service, providers or legal requirements change. The current version and effective date will be shown here. You may contact the operator using the details in section 1 and may exercise any complaint rights available under applicable law.</p>
+    <div className="policy-draft">LEGAL REVIEW REQUIRED · THIS IS A WORKING FIRST-VERSION NOTICE, NOT A LEGAL OPINION. DO NOT REMOVE THIS HOLD UNTIL OPERATOR, CONTACT, HOSTING REGION, RETENTION AND SECURITY DETAILS ARE VERIFIED.</div>
+  </div></div>;
 }
-
 function Terms() {
-  return <div className="page-wrap"><PageIntro eyebrow="POLICY / 11" title={<>Clear terms.<br/><em>Honest limits.</em></>} copy="A draft service outline. The operator, governing law, business address and final user terms must be confirmed before public launch."/><div className="legal-copy"><h2>What Opendora does</h2><p>Opendora publishes opportunity information and practical guides to help visitors understand AI-related work. It may link to original employer or platform pages.</p><h2>Independent sources</h2><p>Employers and platforms control their vacancies, eligibility, assessments, compensation and application processes. Information can change after it is checked. Always verify current terms at the original source.</p><h2>No employment or income guarantee</h2><p>Opendora does not guarantee hiring, platform acceptance, paid work, earnings or the availability of any opportunity. It is not an employer, recruitment agency, payroll provider or legal adviser.</p><h2>Fair use</h2><p>Do not misuse the service, attempt to access another person's workspace, submit unlawful or misleading content, or copy confidential material into Opendora.</p><h2>External websites</h2><p>Links to employer and platform websites are provided for convenience. Those sites have their own terms, policies and data practices.</p><h2>Changes and contact</h2><p>Final terms must identify the operator and governing jurisdiction and define complaints, liability, suspension, account termination and dispute handling. Contact Opendora for questions or corrections.</p><div className="policy-draft">TERMS DRAFT · REQUIRES OPERATOR AND LEGAL REVIEW</div></div></div>;
+  return <div className="page-wrap"><PageIntro eyebrow="POLICY / 11" title={<>Clear terms.<br/><em>Honest limits.</em></>} copy="These terms describe the first-version Opendora service, the limits of opportunity information and the responsibilities of visitors. The operator and governing-law details must be completed before these terms are final."/><div className="legal-meta"><span className="mono">DRAFT VERSION 1.0 · 13 DECEMBER 2026</span><span className="mono">FIRST-VERSION SERVICE</span></div><div className="legal-copy">
+    <div className="policy-draft">PUBLICATION HOLD · OPERATOR IDENTITY, SERVICE ADDRESS, SUPPORT CONTACT AND GOVERNING-LAW CLAUSE REQUIRE CONFIRMATION.</div>
+    <h2>1. What Opendora provides</h2><p>Opendora is an information and discovery service for AI-related work. It organises opportunity records, eligibility notes, working conditions and practical briefings, and may link to original employer, client or contributor-platform pages. It is not the employer or project owner.</p>
+    <h2>2. Opportunity information and verification</h2><p>Each opportunity may display a verification status and the date it was last checked. “Verified” means the source and stated key conditions were reviewed against the original source at the time recorded. “Needs rechecking” means one or more material details remain incomplete or may have changed. “Unconfirmed” means the record has not completed the review process. A status is not a guarantee that an application is open, that work will be offered or that a platform will accept you.</p><p>Employers and platforms control their openings, country restrictions, assessments, rates, payment methods, availability and application decisions. Those details may change without notice. Always read the original source and confirm all terms before applying or providing information.</p>
+    <h2>3. No employment, income or payment guarantee</h2><p>Opendora does not guarantee recruitment, account approval, access to tasks, a minimum amount of work, compensation, payment timing or earnings. It is not an employer, recruitment agency, staffing firm, payroll provider, payment intermediary or legal adviser. Any contract for work is between you and the relevant employer or platform.</p>
+    <h2>4. No fee to apply through Opendora</h2><p>Opendora does not charge visitors to view listings or to follow an original application link. A third-party employer or platform may have its own fees, checks or payment arrangements; check those independently. Do not pay a person claiming to guarantee a job or platform acceptance through Opendora.</p>
+    <h2>5. Your account and information</h2><p>You must provide accurate account information, keep your sign-in details confidential and use only your own account. You must be at least 18 years old to use the first-version account service. Do not submit another person's personal information without authority, or upload confidential, unlawful or sensitive information.</p>
+    <h2>6. Fair and lawful use</h2><p>Do not interfere with the service, attempt to access another person's workspace, bypass security controls, submit misleading listings, misuse contact forms, or copy confidential or copyrighted material without permission. You remain responsible for complying with the terms of the employer or platform to which you apply.</p>
+    <h2>7. External websites</h2><p>Links to third-party websites are provided for convenience and source verification. Opendora does not control those websites, their content, privacy practices, security, hiring decisions or payment processes. Their own terms apply when you use them.</p>
+    <h2>8. Corrections and service changes</h2><p>We may correct, remove, archive or update an opportunity where its source changes, its information cannot be verified, or it no longer meets the publication criteria. We may modify or suspend features to protect users, data or service reliability.</p>
+    <h2>9. Questions and legal details</h2><p>Contact the operator through <Link to="/contact">Opendora's contact page</Link> for corrections, support or privacy requests. The legal operator, service address, governing law, dispute process and final liability provisions must be completed and reviewed before these terms are published as binding terms.</p>
+    <div className="policy-draft">LEGAL REVIEW REQUIRED · THIS IS A FIRST-VERSION WORKING DRAFT, NOT A LEGAL OPINION. FINALISE THE OPERATOR, JURISDICTION AND COMPLAINTS PROCESS BEFORE REMOVING THIS HOLD.</div>
+  </div></div>;
 }
-
 function NotFound() {
   return <div className="page-wrap"><PageIntro eyebrow="404 / NOT HERE" title={<>This page<br/><em>has moved.</em></>} copy="Return to Opendora and continue exploring."/><Link to="/" className="button button-ink">Back home <ArrowUpRight size={16}/></Link></div>;
 }
