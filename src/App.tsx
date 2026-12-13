@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness,
   Check, ChevronDown, Compass, ExternalLink, Filter, Layers3, LockKeyhole, LogOut,
@@ -207,6 +207,7 @@ function App() {
           <Route path="/trust" element={<Trust />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/join" element={<AuthPage />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
@@ -694,6 +695,70 @@ function Admin() {
   </div>;
 }
 
+function getAuthRedirectUrl(origin: string): string {
+  return `${origin.replace(/\\/+$/, '')}/auth/callback`;
+}
+
+function AuthCallback() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const started = useRef(false);
+  const [message, setMessage] = useState('Confirming your email and opening your workspace…');
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    let active = true;
+    async function finishConfirmation() {
+      if (!supabase) {
+        if (active) setMessage('Account services are temporarily unavailable. Please return to Opendora and try again.');
+        return;
+      }
+      const providerError = searchParams.get('error_description') || searchParams.get('error');
+      if (providerError) {
+        if (active) setMessage(providerError.replace(/\\+/g, ' '));
+        return;
+      }
+      const code = searchParams.get('code');
+      const tokenHash = searchParams.get('token_hash');
+      const otpType = searchParams.get('type');
+      let error: { message: string } | null = null;
+      if (code) {
+        const result = await supabase.auth.exchangeCodeForSession(code);
+        error = result.error;
+      } else if (tokenHash && otpType) {
+        const allowedTypes = ['signup', 'email', 'recovery', 'invite', 'magiclink', 'email_change'] as const;
+        if (!allowedTypes.includes(otpType as typeof allowedTypes[number])) error = { message: 'This confirmation link has an unsupported or invalid link type.' };
+        else {
+          const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: otpType as typeof allowedTypes[number] });
+          error = result.error;
+        }
+      } else {
+        const result = await supabase.auth.getSession();
+        if (result.error) error = result.error;
+        else if (result.data.session) { navigate('/saved', { replace: true }); return; }
+        else error = { message: 'This confirmation link is incomplete or has expired. Return to sign in and request a fresh confirmation email.' };
+      }
+      if (!active) return;
+      if (error) { setMessage(error.message + ' Return to sign in and request a new confirmation email if this link has expired.'); return; }
+      const sessionResult = await supabase.auth.getSession();
+      if (!active) return;
+      if (sessionResult.data.session) navigate('/saved', { replace: true });
+      else setMessage('Your email was confirmed. Please sign in to open your workspace.');
+    }
+    finishConfirmation().catch((error: unknown) => {
+      if (active) setMessage(error instanceof Error ? error.message : 'We could not complete email confirmation. Please request a new link.');
+    });
+    return () => { active = false; };
+  }, [navigate, searchParams]);
+
+  return <div className="auth-callback page-wrap"><div className="auth-callback-card">
+    <Kicker>ACCOUNT VERIFICATION</Kicker><h1>One last step.</h1>
+    <p role="status" aria-live="polite">{message}</p>
+    <Link className="button button-ink" to="/join">Return to sign in <ArrowUpRight size={16}/></Link>
+  </div></div>;
+}
+
 function AuthPage() {
   const { user } = useAuth();
   const [mode,setMode]=useState<'signin'|'signup'>('signup');
@@ -704,37 +769,69 @@ function AuthPage() {
   const [busy,setBusy]=useState(false);
   if (user) return <Navigate to="/saved" replace/>;
   async function submit(e:FormEvent<HTMLFormElement>) {
-    e.preventDefault();setMessage('');
-    if (!supabase) {setMessage('Account access is not configured yet. You can still explore the public opportunity index.');return;}
+    e.preventDefault();
+    setMessage('');
+    if (!supabase) { setMessage('Account access is not configured yet. Please try again later.'); return; }
+    const normalizedEmail = email.trim().toLowerCase();
     const formData=new FormData(e.currentTarget);
     if(mode==='signup'&&(formData.get('privacy_consent')!=='on'||formData.get('terms_accepted')!=='on')) {
-      setMessage('Please read and accept the Privacy Notice and Terms before creating an account.');return;
+      setMessage('Please read and accept the Privacy Notice and Terms before creating an account.');
+      return;
     }
     setBusy(true);
-    if(mode==='signup') {
-      const acceptedAt=new Date().toISOString();
-      const {error,data}=await supabase.auth.signUp({email,password,options:{data:{
-        full_name:name,
-        privacy_notice_version:'opendora-privacy-2026-12-13-v1',
-        privacy_consent_at:acceptedAt,
-        terms_version:'opendora-terms-2026-12-13-v1',
-        terms_accepted_at:acceptedAt
-      }}});
-      setMessage(error?error.message:(data.session?'Your account is ready.':'Check your email to confirm your account, then sign in.'));
-    } else {
-      const {error}=await supabase.auth.signInWithPassword({email,password});
-      setMessage(error?error.message:'Signed in successfully.');
-    }
-    setBusy(false);
+    try {
+      if(mode==='signup') {
+        const acceptedAt=new Date().toISOString();
+        const {error,data}=await supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options:{
+            emailRedirectTo: getAuthRedirectUrl(window.location.origin),
+            data:{
+              full_name:name.trim(),
+              privacy_notice_version:'opendora-privacy-2026-12-13-v1',
+              privacy_consent_at:acceptedAt,
+              terms_version:'opendora-terms-2026-12-13-v1',
+              terms_accepted_at:acceptedAt
+            }
+          }
+        });
+        if (error) throw error;
+        setMessage(data.session ? 'Your account is ready. Opening your workspace…' : 'Account created. Open the newest confirmation email. The link will return you to Opendora automatically.');
+      } else {
+        const {error}=await supabase.auth.signInWithPassword({email:normalizedEmail,password});
+        if (error) throw error;
+        setMessage('Signed in successfully. Opening your workspace…');
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'We could not complete that request. Please try again.');
+    } finally { setBusy(false); }
   }
-  return <div className="auth-page"><div className="auth-copy"><Kicker>YOUR WORKSPACE / 08</Kicker><h1>A clearer next<br/><em>move starts here.</em></h1><p>Save opportunities, keep your eligibility information together and track your applications privately.</p></div><form className="auth-form" onSubmit={submit}><span className="mono">{mode==='signup'?'CREATE YOUR ACCOUNT':'WELCOME BACK'}</span><h2>{mode==='signup'?'Join Opendora.':'Sign in.'}</h2>{mode==='signup'&&<label>Your name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label>}<label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input required type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
-    {mode==='signup'&&<div className="consent-stack">
-      <label><input type="checkbox" name="privacy_consent" required/> I have read the <Link to="/privacy">Privacy Notice</Link> and consent to the use of my information to operate my Opendora account.</label>
-      <label><input type="checkbox" name="terms_accepted" required/> I agree to the <Link to="/terms">Terms of Use</Link>.</label>
-      <p>Opendora's first version is intended for adults aged 18 or older. Do not submit national ID numbers, banking credentials or sensitive personal information.</p>
-    </div>}
-    <button className="button button-ink" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button>{message&&<p className="form-message">{message}</p>}<button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');}}>{mode==='signup'?'Already have an account? Sign in':'New to Opendora? Create an account'}</button><p className="form-small">You may request access to, correction of, or deletion of your personal information through the contact page. We do not sell personal application histories or guarantee employment.</p></form></div>;
+  return <div className="auth-page">
+    <div className="auth-copy"><Kicker>YOUR WORKSPACE / 08</Kicker>
+      <h1>A clearer next<br/><em>move starts here.</em></h1>
+      <p>Save opportunities, keep your eligibility information together and track your applications privately.</p>
+      <div className="auth-benefits"><span><Check size={15}/> Your saved opportunities, across devices</span><span><Check size={15}/> A private eligibility passport</span><span><Check size={15}/> An application tracker you control</span></div>
+    </div>
+    <form className="auth-form" onSubmit={submit}>
+      <span className="mono">{mode==='signup'?'CREATE YOUR ACCOUNT':'WELCOME BACK'}</span>
+      <h2>{mode==='signup'?'Join Opendora.':'Sign in.'}</h2>
+      {mode==='signup'&&<label>Your name<input autoComplete="name" required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label>}
+      <label>Email address<input autoComplete="email" inputMode="email" required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+      <label>Password<input autoComplete={mode==='signup'?'new-password':'current-password'} required type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+      {mode==='signup'&&<div className="consent-stack">
+        <label><input type="checkbox" name="privacy_consent" required/> <span>I have read the <Link to="/privacy">Privacy Notice</Link> and consent to the use of my information to operate my Opendora account.</span></label>
+        <label><input type="checkbox" name="terms_accepted" required/> <span>I agree to the <Link to="/terms">Terms of Use</Link>.</span></label>
+        <p>Opendora's first version is intended for adults aged 18 or older. Do not submit national ID numbers, banking credentials or sensitive personal information.</p>
+      </div>}
+      <button className="button button-ink" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button>
+      {message&&<p className="form-message" role="status" aria-live="polite">{message}</p>}
+      <button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');}}>{mode==='signup'?'Already have an account? Sign in':'New to Opendora? Create an account'}</button>
+      <p className="form-small">Use the newest email confirmation link. If it has expired, return here and create a fresh request. You may request access to, correction of, or deletion of your personal information through the contact page.</p>
+    </form>
+  </div>;
 }
+
 function Contact() {
   const { user } = useAuth();
   const [status,setStatus]=useState('');
