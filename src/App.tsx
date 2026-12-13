@@ -124,7 +124,7 @@ const editorial = [
   { slug: 'assessments', category: 'ASSESSMENTS', title: 'A screening task is still work.', excerpt: 'Time limits, rubrics, sample tasks and confidentiality deserve attention before you begin.', body: 'An assessment can test instruction following, language judgement, factual review, reasoning or domain knowledge. Read the rubric carefully and identify the requested output before beginning.\n\nCheck how long the task should take, whether it is paid, what resources are permitted and whether it contains confidential material.' },
 ];
 
-function useReveal() {
+function useReveal(pathname: string) {
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
@@ -146,12 +146,12 @@ function useReveal() {
       lenis.destroy();
       gsap.ticker.remove(tick);
     };
-  }, []);
+  }, [pathname]);
 }
 
 function App() {
-  useReveal();
   const location = useLocation();
+  useReveal(location.pathname);
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [clock, setClock] = useState('');
@@ -375,7 +375,7 @@ function Jobs() {
   const [query, setQuery] = useState('');
   const [searchParams] = useSearchParams();
   const [category, setCategory] = useState(searchParams.get('category') || '');
-  const [country, setCountry] = useState('Bangladesh');
+  const [country, setCountry] = useState('');
   const [showFilters, setShowFilters] = useState(true);
   const results = useMemo(() => items.filter((x) => {
     const text = [x.title, x.organisation, x.summary, x.category, ...(x.skills || [])].join(' ').toLowerCase();
