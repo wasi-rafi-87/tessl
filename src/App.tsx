@@ -1411,11 +1411,17 @@ function Contact() {
     setBusy(true);
     setStatus('');
     try {
-      const result=isPrivacyRequest
-        ? await supabase.from('data_subject_requests').insert({user_id:user?.id||null,requester_name:String(fd.get('name')),email:String(fd.get('email')),request_type:String(fd.get('privacy_request_type')||'access'),message:String(fd.get('message'))})
-        : await supabase.from('business_inquiries').insert({name:String(fd.get('name')),email:String(fd.get('email')),organisation:String(fd.get('organisation')||''),inquiry_type:inquiryType,message:String(fd.get('message'))});
-      if(result.error) {
-        setStatus('Your request could not be submitted. Please retry.');
+      const result=await supabase.functions.invoke('submit-contact',{body:{
+        name:String(fd.get('name')||''),
+        email:String(fd.get('email')||''),
+        organisation:String(fd.get('organisation')||''),
+        inquiry_type:inquiryType,
+        request_type:String(fd.get('privacy_request_type')||'access'),
+        message:String(fd.get('message')||''),
+        website:String(fd.get('website')||''),
+      }});
+      if(result.error||!result.data?.accepted) {
+        setStatus(result.data?.error||'Your request could not be submitted. Please retry.');
         return;
       }
       setStatus(isPrivacyRequest?'Your data-rights request has been received for identity review.':'Thanks. Your enquiry has been received.');
@@ -1426,7 +1432,7 @@ function Contact() {
       setBusy(false);
     }
   }
-  return <div className="page-wrap"><PageIntro eyebrow="PARTNERS & SUPPORT / 09" title={<>A clear route<br/><em>to the right team.</em></>} copy="Contact Opendora about partnerships, opportunity corrections or your personal-data rights. Share only the information needed to respond. You can also email wasiuzzaman87@gmail.com."/><form className="passport-form contact-form" onSubmit={submit}><label>Your name<input name="name" required maxLength={120}/></label><label>Contact email<input name="email" required type="email" maxLength={254}/></label>{inquiryType!=='privacy_request'&&<label>Organisation<input name="organisation" maxLength={160}/></label>}<label>Request type<select name="type" value={inquiryType} onChange={e=>setInquiryType(e.target.value)}><option value="partnership">Partnership</option><option value="opportunity">Submit or correct an opportunity</option><option value="research">Research / intelligence</option><option value="privacy_request">Personal data / privacy request</option><option value="other">Other</option></select></label>{inquiryType==='privacy_request'&&<label>What would you like to do?<select name="privacy_request_type"><option value="access">Access a copy of my data</option><option value="portability">Receive my data in a portable format</option><option value="correction">Correct or update my data</option><option value="withdraw_consent">Withdraw consent / object to processing</option><option value="deletion">Request deletion of my data</option></select></label>}<label className="form-wide">How can we help?<textarea name="message" required minLength={20} maxLength={3000} rows={5}/></label><div className="form-actions"><button className="button button-ink" disabled={busy}>{busy?'Sending…':'Send request'} <ArrowUpRight size={16}/></button>{status&&<span>{status}</span>}</div><p className="form-small form-wide">For privacy requests, we may need to verify your identity before acting. Never include passwords, national ID numbers, payment credentials, health information or other sensitive data in the message.</p></form></div>;
+  return <div className="page-wrap"><PageIntro eyebrow="PARTNERS & SUPPORT / 09" title={<>A clear route<br/><em>to the right team.</em></>} copy="Contact Opendora about partnerships, opportunity corrections or your personal-data rights. Share only the information needed to respond. You can also email wasiuzzaman87@gmail.com."/><form className="passport-form contact-form" onSubmit={submit}><div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" autoComplete="off" tabIndex={-1}/></label></div><label>Your name<input name="name" required minLength={2} maxLength={120}/></label><label>Contact email<input name="email" required type="email" maxLength={254}/></label>{inquiryType!=='privacy_request'&&<label>Organisation<input name="organisation" maxLength={160}/></label>}<label>Request type<select name="type" value={inquiryType} onChange={e=>setInquiryType(e.target.value)}><option value="partnership">Partnership</option><option value="opportunity">Submit or correct an opportunity</option><option value="research">Research / intelligence</option><option value="privacy_request">Personal data / privacy request</option><option value="other">Other</option></select></label>{inquiryType==='privacy_request'&&<label>What would you like to do?<select name="privacy_request_type"><option value="access">Access a copy of my data</option><option value="portability">Receive my data in a portable format</option><option value="correction">Correct or update my data</option><option value="withdraw_consent">Withdraw consent / object to processing</option><option value="deletion">Request deletion of my data</option></select></label>}<label className="form-wide">How can we help?<textarea name="message" required minLength={20} maxLength={3000} rows={5}/></label><div className="form-actions"><button className="button button-ink" disabled={busy}>{busy?'Sending…':'Send request'} <ArrowUpRight size={16}/></button>{status&&<span>{status}</span>}</div><p className="form-small form-wide">For privacy requests, we may need to verify your identity before acting. Never include passwords, national ID numbers, payment credentials, health information or other sensitive data in the message.</p></form></div>;
 }
 function EmptyState({ title, copy, action, href }: { title:string; copy:string; action:string; href:string }) {
   return <div className="empty-state"><div className="empty-mark">OP<span>.</span></div><h2>{title}</h2><p>{copy}</p><Link to={href} className="button button-line">{action} <ArrowUpRight size={15}/></Link></div>;
