@@ -160,6 +160,37 @@ function App() {
     setMenuOpen(false);
     setAssessmentMenuOpen(false);
   }, [location.pathname]);
+  useEffect(() => {
+    const pages: Record<string, { title: string; description: string }> = {
+      '/': { title: 'Opendora | AI work, made clearer', description: 'Discover AI-work opportunities with sources, eligibility and working conditions clearly set out.' },
+      '/jobs': { title: 'Explore opportunities | Opendora', description: 'Search source-linked opportunities by country, work arrangement, skills, compensation and verification status.' },
+      '/fit': { title: 'Check your fit | Opendora', description: 'Complete a 10-question work profile and discover opportunities aligned with your location, skills and preferences.' },
+      '/passport': { title: 'Eligibility passport | Opendora', description: 'Manage your private location, language, skills, experience and work preferences.' },
+      '/saved': { title: 'Your workspace | Opendora', description: 'Manage saved opportunities, application stages, private notes and follow-up dates.' },
+      '/explore': { title: 'Explore work categories | Opendora', description: 'Explore AI work categories, tasks and professional pathways.' },
+      '/intelligence': { title: 'Guides and insights | Opendora', description: 'Read practical guides for evaluating AI-work opportunities and preparing applications.' },
+      '/trust': { title: 'Trust and verification | Opendora', description: 'Understand Opendora’s source checks, eligibility evidence and opportunity verification process.' },
+      '/contact': { title: 'Contact Opendora', description: 'Contact Opendora about support, partnerships and opportunity information.' },
+      '/join': { title: 'Sign in or create an account | Opendora', description: 'Create your private Opendora workspace or sign in to manage your opportunities.' },
+      '/admin': { title: 'Opendora operations', description: 'Manage opportunity records, publication, placement and incoming enquiries.' },
+      '/privacy': { title: 'Privacy notice | Opendora', description: 'Read how Opendora handles account information and personal data.' },
+      '/terms': { title: 'Terms of use | Opendora', description: 'Read the terms that apply when using Opendora.' },
+    };
+    const meta = pages[location.pathname] || { title: 'Opportunity details | Opendora', description: 'Review opportunity details, eligibility, source information and application conditions.' };
+    const canonical = new URL(location.pathname, window.location.origin).toString();
+    document.title = meta.title;
+    const setMeta = (selector: string, attribute: string, value: string) => {
+      const element = document.querySelector(selector);
+      if (element) element.setAttribute(attribute, value);
+    };
+    setMeta('meta[name="description"]', 'content', meta.description);
+    setMeta('meta[property="og:title"]', 'content', meta.title);
+    setMeta('meta[property="og:description"]', 'content', meta.description);
+    setMeta('meta[property="og:url"]', 'content', canonical);
+    setMeta('meta[name="twitter:title"]', 'content', meta.title);
+    setMeta('meta[name="twitter:description"]', 'content', meta.description);
+    setMeta('link[rel="canonical"]', 'href', canonical);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!assessmentMenuOpen) return;
@@ -249,7 +280,7 @@ function App() {
         </div>
       </div>
 
-      <main className="route-main">
+      <main className="route-main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/jobs" element={<Jobs />} />
