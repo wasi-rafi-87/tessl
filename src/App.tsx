@@ -417,62 +417,105 @@ function useCatalogue() {
 
 function Jobs() {
   const { items, loading, error } = useCatalogue();
+  const { profile } = useAuth();
   const [query, setQuery] = useState('');
   const [searchParams] = useSearchParams();
   const [category, setCategory] = useState(searchParams.get('category') || '');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(searchParams.get('country') || '');
+  const [skill, setSkill] = useState(searchParams.get('skill') || '');
   const [arrangement, setArrangement] = useState('');
   const [experience, setExperience] = useState('');
   const [compensation, setCompensation] = useState('');
-  const [verification, setVerification] = useState('');
   const [sort, setSort] = useState('relevance');
   const [showFilters, setShowFilters] = useState(true);
+  const [fitAnswers, setFitAnswers] = useState<Record<string,string> | null>(null);
+  const isJobsForYouView = searchParams.get('matched') === 'true';
+
+  useEffect(() => {
+    const saved = profile?.work_preferences?.opportunity_fit as (Record<string,string> & { completed_at?: string }) | undefined;
+    if (saved?.completed_at) { setFitAnswers(saved); return; }
+    try {
+      const raw = localStorage.getItem('opendora-fit-assessment-v1');
+      if (raw) setFitAnswers(JSON.parse(raw).answers || null);
+    } catch { setFitAnswers(null); }
+  }, [profile]);
+
+  const matchedIds = useMemo(() => {
+    if (!fitAnswers || fitAnswers.ageEligible !== 'Yes' || !fitAnswers.country) return new Set<string>();
+    const countryName = fitAnswers.country.toLowerCase();
+    const payoutTerms: Record<string,string[]> = {
+      'Payoneer to local bank': ['payoneer'],
+      'Direct bank transfer / SWIFT': ['bank transfer','swift','bank'],
+      'Wise': ['wise'], 'Airtm': ['airtm'],
+      'Mobile money (bKash / Nagad)': ['bkash','nagad','mobile money'],
+    };
+    const requiredPayouts = payoutTerms[fitAnswers.payout] || [];
+    return new Set(items.filter((job) => {
+      const countryOK = (job.eligible_countries || []).some((name) => name.toLowerCase() === countryName);
+      const methods = job.payout_methods || [];
+      const payoutOK = !requiredPayouts.length || !methods.length || methods.some((method) => requiredPayouts.some((term) => method.toLowerCase().includes(term)));
+      const profileText = [job.title, job.category, job.summary, job.work_type, ...(job.skills || [])].join(' ').toLowerCase();
+      const domainTerms = String(fitAnswers.domain || '').toLowerCase().split(/[,& ]+/).filter((term) => term.length > 3);
+      const domainOK = !domainTerms.length || domainTerms.some((term) => profileText.includes(term));
+      const skillTerms = String(fitAnswers.skillEvidence || '').toLowerCase().split(/[,;]+/).map((term) => term.trim()).filter((term) => term.length > 2);
+      const skillOK = !skillTerms.length || skillTerms.some((term) => profileText.includes(term));
+      return countryOK && payoutOK && (domainOK || skillOK);
+    }).map((job) => job.id));
+  }, [items, fitAnswers]);
+
   const availableCategories = useMemo(
     () => Array.from(new Set([...categories.map((item) => item.name), ...items.map((item) => item.category).filter(Boolean)])).sort(),
     [items],
   );
+  const availableCountries = useMemo(
+    () => Array.from(new Set(items.flatMap((item) => item.eligible_countries || []))).sort(),
+    [items],
+  );
   const results = useMemo(() => {
     const filtered = items.filter((x) => {
-      const text = [x.title, x.organisation, x.summary, x.description, x.category, x.work_type, x.arrangement, x.region, ...(x.eligible_countries || []), ...(x.skills || [])].join(' ').toLowerCase();
+      const text = [x.title,x.organisation,x.summary,x.description,x.category,x.work_type,x.arrangement,x.region,...(x.eligible_countries || []),...(x.skills || [])].join(' ').toLowerCase();
       const matchesText = !query || text.includes(query.trim().toLowerCase());
       const matchesCategory = !category || x.category === category;
       const matchesCountry = !country || (x.eligible_countries || []).some((name) => name.toLowerCase() === country.toLowerCase());
+      const matchesSkill = !skill || (x.skills || []).some((name) => name.toLowerCase().includes(skill.toLowerCase()));
       const matchesArrangement = !arrangement || String(x.arrangement || '').toLowerCase().includes(arrangement.toLowerCase());
-      const details = [x.work_type, x.summary, x.description, ...(x.skills || [])].join(' ').toLowerCase();
+      const details = [x.work_type,x.summary,x.description,...(x.skills || [])].join(' ').toLowerCase();
       const entryLevel = /entry.level|junior|beginner|no experience|without experience|open to newcomers|new contributor/.test(details);
       const experienced = /[3-9]\+? years|[3-9]–[0-9]+ years|experienced professional|senior|specialist|subject matter expert|domain expert/.test(details);
       const matchesExperience = !experience || (experience === 'entry' ? entryLevel : experience === 'experienced' ? experienced : !entryLevel && !experienced);
       const hasCompensation = x.compensation_min !== null || x.compensation_max !== null;
       const matchesCompensation = !compensation || (compensation === 'stated' ? hasCompensation : !hasCompensation);
-      const matchesVerification = !verification || x.verification_status === verification;
-      return matchesText && matchesCategory && matchesCountry && matchesArrangement && matchesExperience && matchesCompensation && matchesVerification;
+      return matchesText && matchesCategory && matchesCountry && matchesSkill && matchesArrangement && matchesExperience && matchesCompensation;
     });
     if (sort === 'newest') filtered.sort((a,b) => new Date(b.published_at || b.last_verified_at || 0).getTime() - new Date(a.published_at || a.last_verified_at || 0).getTime());
-    if (sort === 'compensation') filtered.sort((a,b) => (Number(b.compensation_max ?? b.compensation_min ?? -1) - Number(a.compensation_max ?? a.compensation_min ?? -1)));
-    if (sort === 'verified') filtered.sort((a,b) => Number(b.verification_status === 'verified') - Number(a.verification_status === 'verified'));
+    if (sort === 'compensation') filtered.sort((a,b) => Number(b.compensation_max ?? b.compensation_min ?? -1) - Number(a.compensation_max ?? a.compensation_min ?? -1));
+    filtered.sort((a,b) => Number(matchedIds.has(b.id)) - Number(matchedIds.has(a.id)));
     return filtered;
-  }, [items, query, category, country, arrangement, experience, compensation, verification, sort]);
+  }, [items,query,category,country,skill,arrangement,experience,compensation,sort,matchedIds]);
+
   function clearFilters() {
-    setQuery(''); setCategory(''); setCountry(''); setArrangement('');
-    setExperience(''); setCompensation(''); setVerification(''); setSort('relevance');
+    setQuery(''); setCategory(''); setCountry(''); setSkill(''); setArrangement('');
+    setExperience(''); setCompensation(''); setSort('relevance');
   }
+
   return <div className="page-wrap">
     <PageIntro eyebrow="THE OPPORTUNITY INDEX / 01" title={<>An open view<br/><em>of AI work.</em></>} copy="Explore with their sources and conditions attached. Country eligibility is shown only when the original terms support it." />
+    {isJobsForYouView && <div className="matched-view-note"><strong>Jobs for You</strong><span>{fitAnswers ? matchedIds.size + ' opportunities currently match your country, payout and capability profile. All published jobs remain visible, with matched roles first.' : 'Complete your Opportunity Profile in Intelligence to prioritise eligible matches.'}</span>{!fitAnswers && <Link to="/intelligence/opportunity-profile">Build your profile <ArrowUpRight size={14}/></Link>}</div>}
     <div className="catalogue-toolbar"><div className="catalogue-result mono">{loading ? 'CHECKING THE INDEX…' : results.length + ' RECORDS IN THIS VIEW'}</div><button className="filter-toggle" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}><Filter size={16}/> {showFilters ? 'Hide filters' : 'Show filters'}</button></div>
     {showFilters && <div className="filter-panel">
       <label className="search-control"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles, skills, organisations…"/></label>
       <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{availableCategories.map((name) => <option key={name}>{name}</option>)}</select>
-      <select aria-label="Eligible country" value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Any country</option><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>United States</option><option>United Kingdom</option></select>
+      <select aria-label="Eligible country" value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Any country</option>{availableCountries.map((name) => <option key={name}>{name}</option>)}</select>
+      <input aria-label="Skill or expertise" value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="Skill / expertise"/>
       <select aria-label="Work arrangement" value={arrangement} onChange={(e) => setArrangement(e.target.value)}><option value="">Any arrangement</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="on-site">On-site</option></select>
       <select aria-label="Experience requirement" value={experience} onChange={(e) => setExperience(e.target.value)}><option value="">Any experience</option><option value="entry">Entry / beginner-friendly</option><option value="experienced">Experienced / specialist</option><option value="unstated">Not clearly stated</option></select>
       <select aria-label="Compensation" value={compensation} onChange={(e) => setCompensation(e.target.value)}><option value="">Any compensation</option><option value="stated">Rate stated</option><option value="unstated">Rate not stated</option></select>
-      <select aria-label="Verification status" value={verification} onChange={(e) => setVerification(e.target.value)}><option value="">Any verification</option><option value="verified">Verified</option><option value="needs_recheck">Needs rechecking</option><option value="unconfirmed">Unconfirmed</option></select>
-      <select aria-label="Sort opportunities" value={sort} onChange={(e) => setSort(e.target.value)}><option value="relevance">Sort: Relevance</option><option value="newest">Newest</option><option value="compensation">Highest compensation</option><option value="verified">Verified first</option></select>
+      <select aria-label="Sort opportunities" value={sort} onChange={(e) => setSort(e.target.value)}><option value="relevance">Sort: Relevance</option><option value="newest">Newest</option><option value="compensation">Highest compensation</option></select>
       <button className="clear-button" onClick={clearFilters}>Clear all</button>
     </div>}
     {!isSupabaseConfigured && <div className="preview-banner"><span className="mono">CURATED FIRST RELEASE · LIVE INTAKE NOT GUARANTEED</span><p>These are real source-linked listings and a clearly labelled talent network, not mock openings. “Needs rechecking” means you must confirm current intake and terms with the original provider before applying.</p></div>}
     {error && <div className="inline-error" role="alert">{error}</div>}
-    {loading ? <div className="loading-line">Loading opportunities…</div> : results.length ? <div className="opportunity-grid">{results.map((item) => <OpportunityCard key={item.id} item={item}/>)}</div> : <EmptyState title="No published opportunities match these filters." copy="Try a broader search or clear your filters. We publish only opportunities with a traceable source." action="Clear filters" href="/jobs" />}
+    {loading ? <div className="loading-line">Loading opportunities…</div> : results.length ? <div className="opportunity-grid">{results.map((item) => <OpportunityCard key={item.id} item={item} matched={matchedIds.has(item.id)}/>)}</div> : <EmptyState title="No published opportunities match these filters." copy="Try a broader search or clear your filters. We publish only opportunities with a traceable source." action="Clear filters" href="/jobs" />}
   </div>;
 }
 
