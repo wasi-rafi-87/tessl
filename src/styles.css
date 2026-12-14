@@ -1024,3 +1024,17 @@
 @media(max-width:900px){.explore-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.explore-directory-head{align-items:flex-start;flex-direction:column}}
 @media(max-width:700px){.brand-home .brand-mark{width:34px;height:34px}.opportunity-pay{align-items:flex-start;flex-direction:column;gap:3px}.explore-subtitle{margin:20px 0}.explore-intelligence-entry{align-items:flex-start;flex-wrap:wrap;padding:14px}.explore-intelligence-entry strong{flex-basis:calc(100% - 60px)}.explore-grid{grid-template-columns:1fr}.explore-card-clickable{min-height:195px}.explore-dimension-tabs{display:grid;grid-template-columns:repeat(3,1fr)}.explore-dimension-tabs button{padding:0 7px;font-size:10px}.dora-moment{padding:12px;gap:11px}.dora-moment-core{width:43px;height:43px}.dora-moment-copy h3{font-size:13px}.dora-moment-copy p{font-size:10px}.assessment-profile-card{grid-template-columns:1fr;padding:19px}.assessment-profile-card>strong{white-space:normal}.detail-compensation{align-items:flex-start;flex-direction:column;gap:3px}.matched-view-note{grid-template-columns:1fr;gap:6px}.matched-view-note a{margin-top:4px}}
 @media(prefers-reduced-motion:reduce){.art-logo-core,.dora-moment-core{animation:none!important}.explore-card-clickable,.explore-intelligence-entry,.assessment-profile-card{transition:none!important}}
+
+
+/* Opendora hero: an extruded logo block with independent float, rotation and live light. */
+.art-logo-core{width:43%;height:48%;perspective:1200px;transform-style:preserve-3d;animation:opendora-logo-float 6.8s ease-in-out infinite;filter:drop-shadow(18px 28px 18px rgba(45,12,7,.28))}
+.art-logo-solid{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:opendora-block-turn 22s linear infinite;will-change:transform}
+.art-logo-side,.art-logo-face,.art-logo-back{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden}
+.art-logo-side{filter:brightness(.38) saturate(1.35) contrast(1.08);opacity:.99}
+.art-logo-face{z-index:3;transform:translateZ(3px);filter:drop-shadow(0 0 1px rgba(255,255,255,.4))}
+.art-logo-back{z-index:1;transform:translateZ(-51px) rotateY(180deg);filter:brightness(.58) saturate(1.2)}
+.art-logo-solid:after{content:'';position:absolute;z-index:4;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 23%,rgba(255,255,255,.78) 47%,transparent 69%);background-size:230% 100%;background-position:140% 0;mix-blend-mode:screen;opacity:.62;transform:translateZ(4px);-webkit-mask:url('/brand/upscaled_max_4x.png') center/contain no-repeat;mask:url('/brand/upscaled_max_4x.png') center/contain no-repeat;animation:opendora-block-live 5.6s ease-in-out infinite}
+@keyframes opendora-block-turn{from{transform:rotateY(0deg) rotateX(5deg)}to{transform:rotateY(360deg) rotateX(5deg)}}
+@keyframes opendora-block-live{0%,100%{background-position:140% 0;opacity:.34}48%{opacity:.78}68%{background-position:-40% 0;opacity:.58}}
+@media(max-width:700px){.art-logo-core{width:47%;height:48%}}
+@media(prefers-reduced-motion:reduce){.art-logo-core,.art-logo-solid,.art-logo-solid:after{animation:none!important}}
