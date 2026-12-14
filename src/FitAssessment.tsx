@@ -17,7 +17,7 @@ type FitAnswers = {
   availability: string;
 };
 type Opportunity = {
-  id: string; slug: string; title: string; organisation: string; category: string;
+  id: string; slug: string; title: string; organisation: string; category: string; description?: string;
   work_type: string; arrangement: string; summary: string; eligible_countries: string[];
   skills: string[]; payout_methods?: string[]; currency: string | null; compensation_min: number | null;
   compensation_max: number | null; application_url: string; verification_status: string;
@@ -86,7 +86,7 @@ export function FitAssessment() {
     if (!complete || !supabase) return;
     let active = true;
     setJobsLoading(true);
-    supabase.from('opportunities').select('id,slug,title,organisation,category,work_type,arrangement,summary,eligible_countries,skills,payout_methods,currency,compensation_min,compensation_max,application_url,verification_status').eq('publication_status','published').then(({ data }) => {
+    supabase.from('opportunities').select('id,slug,title,organisation,category,description,work_type,arrangement,summary,eligible_countries,skills,payout_methods,currency,compensation_min,compensation_max,application_url,verification_status').eq('publication_status','published').then(({ data }) => {
       if (active) setJobs((data as Opportunity[]) || []);
       if (active) setJobsLoading(false);
     });
@@ -101,7 +101,7 @@ export function FitAssessment() {
     const terms = categoryTerms[answers.domain] || [];
     return jobs.map((job) => {
       const eligible = answers.ageEligible === 'Yes' && (job.eligible_countries || []).some((name) => name.toLowerCase() === country);
-      const category = [job.category, job.title, job.summary, ...(job.skills || [])].join(' ').toLowerCase();
+      const category = [job.category, job.title, job.summary, job.description, ...(job.skills || [])].join(' ').toLowerCase();
       const domainMatch = terms.some((term) => category.includes(term));
       const preferenceMatch = answers.workType === 'Open to several types' || answers.workType === 'AI training, evaluation & human feedback'
         ? /ai|evaluation|annotation|data|language|training/i.test(category)
@@ -114,6 +114,21 @@ export function FitAssessment() {
               : answers.workType === 'Creative, writing & content work'
                 ? /creative|writing|content|media/i.test(category)
                 : answers.workType === 'Specialist expert review' ? /expert|specialist|subject matter/i.test(category) : true;
+      const profileText = [job.title, job.category, job.summary, job.work_type, ...(job.skills || [])].join(' ').toLowerCase();
+      const profileMatch = answers.profileType === 'Specialist: deep expertise in one profession or domain'
+        ? /specialist|expert|subject matter|domain expert|professional/i.test(profileText)
+        : answers.profileType === 'Generalist: adaptable across different tasks'
+          ? !/licensed professional|board-certified|specialist-only/i.test(profileText)
+          : answers.profileType === 'Early-career: building my first professional track'
+            ? /entry|junior|beginner|contributor|annotation|transcription|task/i.test(profileText)
+            : true;
+      const workDetails = [job.work_type, job.summary, job.description].join(' ').toLowerCase();
+      const hoursRequired = workDetails.match(/(?:minimum|at least)?\\s*(\\d{1,2})\\s*(?:hours?|hrs?)\\s*(?:per|\\/)\\s*week/i);
+      const capacityHours = answers.availability === 'Under 5 hours' ? 4
+        : answers.availability === '5–10 hours' ? 10
+          : answers.availability === '10–20 hours' ? 20
+            : answers.availability === '20–30 hours' ? 30 : Number.POSITIVE_INFINITY;
+      const availabilityMatch = !hoursRequired || Number(hoursRequired[1]) <= capacityHours || answers.availability === 'Flexible / project-based';
       const payoutTerms: Record<string, string[]> = {
         'Payoneer to local bank': ['payoneer'],
         'Direct bank transfer / SWIFT': ['bank transfer', 'swift', 'bank'],
@@ -125,7 +140,7 @@ export function FitAssessment() {
       const payoutMatch = requestedPayouts.length === 0 || (job.payout_methods || []).some((method) =>
         requestedPayouts.some((term) => method.toLowerCase().includes(term)),
       );
-      return { job, eligible, domainMatch, preferenceMatch, payoutMatch, score: Number(eligible) * 4 + Number(domainMatch) * 2 + Number(preferenceMatch) + Number(payoutMatch) };
+      return { job, eligible, domainMatch, preferenceMatch, profileMatch, availabilityMatch, payoutMatch, score: Number(eligible) * 4 + Number(domainMatch) * 2 + Number(preferenceMatch) + Number(profileMatch) + Number(availabilityMatch) + Number(payoutMatch) };
     }).filter((entry) => entry.eligible && entry.payoutMatch).sort((a,b) => b.score-a.score).slice(0,5);
   }, [jobs, answers]);
 
@@ -192,7 +207,7 @@ export function FitAssessment() {
       <div className="fit-save-row">{user ? <button className="fit-next" type="button" onClick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save to my account'} <Check size={16}/></button> : <Link className="fit-next" to="/join">Sign in to save your profile <ArrowRight size={15}/></Link>}<button className="fit-ghost" type="button" onClick={restart}><RotateCcw size={15}/> Retake</button></div>
       {message && <p className="fit-message" role="status">{message}</p>}
       <div className="fit-matches"><div className="fit-matches-head"><span className="fit-kicker">YOUR MATCHED OPPORTUNITIES</span><Link to="/jobs">View all <ArrowRight size={14}/></Link></div>
-        {answers.ageEligible !== 'Yes' ? <p>We have not shown matched listings because the minimum-age requirement is not confirmed. Check each provider’s age rules before applying. You can update this answer by retaking the assessment.</p> : jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,preferenceMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · aligns with your preferred work' : ''} · {job.payout_methods?.length ? job.payout_methods.join(', ') : 'Payout not confirmed'} · {job.verification_status === 'verified' ? 'Source verified' : 'Recheck intake and terms'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently satisfy your country and confirmed payout preference. Keep your profile saved and check again as the catalogue grows.</p>}
+        {answers.ageEligible !== 'Yes' ? <p>We have not shown matched listings because the minimum-age requirement is not confirmed. Check each provider’s age rules before applying. You can update this answer by retaking the assessment.</p> : jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,preferenceMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · preferred work type' : ''}{profileMatch ? ' · professional profile fit' : ''}{availabilityMatch ? ' · schedule fits stated availability' : ' · check weekly time commitment'} · {job.payout_methods?.length ? job.payout_methods.join(', ') : 'Payout not confirmed'} · {job.verification_status === 'verified' ? 'Source verified' : 'Recheck intake and terms'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently satisfy your country and confirmed payout preference. Keep your profile saved and check again as the catalogue grows.</p>}
       </div>
     </section>}
   </div>;
