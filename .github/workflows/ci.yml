@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - opportunity-desk/launch-mvp
+      - feature/opendora-assessments-launch-audit
   pull_request:
 
 jobs:
@@ -19,4 +20,15 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run lint
       - run: npm run test
-      - run: npm run build
+      - name: Build production client bundle
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ndsbjkxwybknujhnnwxw.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_lMkBehcLEQgpIQPa1W6U3A_6hloP_ny
+      - name: Export static Vite release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendora-static-release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

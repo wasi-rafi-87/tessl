@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /saved
+Disallow: /passport
+Disallow: /join
+Disallow: /auth/
+
+Sitemap: https://opendora.vercel.app/sitemap.xml
