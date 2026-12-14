@@ -8,7 +8,7 @@ export type AssessmentOption = {
 export type AssessmentQuestion = {
   id: string;
   prompt: string;
-  context: string;,
+  context: string;
   options: AssessmentOption[];
 };
 
