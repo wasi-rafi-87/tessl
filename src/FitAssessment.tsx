@@ -58,6 +58,7 @@ export function FitAssessment() {
   const [step, setStep] = useState(0);
   const [complete, setComplete] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [autoSaveAttempted, setAutoSaveAttempted] = useState(false);
   const [message, setMessage] = useState('');
   const [jobs, setJobs] = useState<Opportunity[]>([]);
   const [jobsLoading, setJobsLoading] = useState(false);
@@ -144,8 +145,17 @@ export function FitAssessment() {
     await refreshProfile();
     setMessage('Your opportunity profile is saved to your Opendora account.');
   }
+  useEffect(() => {
+    const savedAssessment = profile?.work_preferences?.opportunity_fit as (Partial<FitAnswers> & { completed_at?: string }) | undefined;
+    if (complete && user && profile && !savedAssessment?.completed_at && !autoSaveAttempted) {
+      setAutoSaveAttempted(true);
+      void saveProfile();
+    }
+  }, [complete, user, profile, autoSaveAttempted]);
+
   function restart() {
     setAnswers(emptyAnswers); setStep(0); setComplete(false); setMessage('');
+    setAutoSaveAttempted(false);
     localStorage.removeItem(storageKey);
   }
 
