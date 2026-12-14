@@ -86,7 +86,7 @@ export function FitAssessment() {
     if (!complete || !supabase) return;
     let active = true;
     setJobsLoading(true);
-    supabase.from('opportunities').select('id,slug,title,organisation,category,work_type,arrangement,summary,eligible_countries,skills,currency,compensation_min,compensation_max,application_url,verification_status').eq('publication_status','published').then(({ data }) => {
+    supabase.from('opportunities').select('id,slug,title,organisation,category,work_type,arrangement,summary,eligible_countries,skills,payout_methods,currency,compensation_min,compensation_max,application_url,verification_status').eq('publication_status','published').then(({ data }) => {
       if (active) setJobs((data as Opportunity[]) || []);
       if (active) setJobsLoading(false);
     });
