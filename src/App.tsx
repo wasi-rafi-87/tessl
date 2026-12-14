@@ -1355,7 +1355,7 @@ function AuthPage() {
       {message&&<p className="form-message" role="status" aria-live="polite">{message}</p>}
       {confirmationPending&&<button type="button" className="switch-auth" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}
       {mode==='signin'&&<button type="button" className="switch-auth" onClick={()=>{setMode('reset');setMessage('');}}>Forgot your password?</button>}
-      <button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');setConfirmationPending(false);}}>{mode==='signup'?'Already have an account? Sign in':mode==='reset'?'Back to sign in':'New to Opendora? Create an account'}</button>
+      <button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':mode==='reset'?'signin':'signup');setMessage('');setConfirmationPending(false);}}>{mode==='signup'?'Already have an account? Sign in':mode==='reset'?'Back to sign in':'New to Opendora? Create an account'}</button>
       <p className="form-small">Account creation stores your profile and the accepted Privacy Notice and Terms versions. Use an email address you control and keep your password private.</p>
     </form>
   </div>;
