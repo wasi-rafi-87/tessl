@@ -31,4 +31,4 @@ jobs:
           name: opendora-static-release
           path: dist/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
