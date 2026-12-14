@@ -665,6 +665,7 @@ function Saved() {
   const { user } = useAuth();
   const [savedItems, setSavedItems] = useState<any[]>([]);
   const [records, setRecords] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [tab, setTab] = useState<'saved'|'applications'>('saved');
@@ -673,13 +674,15 @@ function Saved() {
     let active = true;
     setLoading(true);
     Promise.all([
-      supabase.from('saved_opportunities').select('id,created_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').order('created_at',{ascending:false}),
-      supabase.from('applications').select('id,status,notes,applied_at,next_follow_up,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').order('updated_at',{ascending:false}),
-    ]).then(([savedResult, applicationResult]) => {
+      supabase.from('saved_opportunities').select('id,created_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region,deadline)').order('created_at',{ascending:false}),
+      supabase.from('applications').select('id,status,notes,applied_at,next_follow_up,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region,deadline)').order('updated_at',{ascending:false}),
+      supabase.from('user_notifications').select('id,title,body,notification_type,read_at,created_at').order('created_at',{ascending:false}).limit(12),
+    ]).then(([savedResult, applicationResult, notificationResult]) => {
       if (!active) return;
       setSavedItems(savedResult.data || []);
       setRecords(applicationResult.data || []);
-      if (savedResult.error || applicationResult.error) setMessage('Some workspace data could not be loaded. Please refresh and try again.');
+      setNotifications(notificationResult.data || []);
+      if (savedResult.error || applicationResult.error || notificationResult.error) setMessage('Some workspace data could not be loaded. Please refresh and try again.');
     }).catch(() => {
       if (active) setMessage('Your workspace could not be reached. Refresh the page to retry.');
     }).finally(() => {
@@ -695,6 +698,13 @@ function Saved() {
     if (error) { setMessage('The tracker could not be updated. Please retry.'); return; }
     setRecords((all)=>all.map((x)=>x.id===id?{...x,status:next}:x));
     setMessage('Application stage updated.');
+  }
+  async function markNotificationRead(id: string) {
+    if (!supabase) return;
+    const readAt=new Date().toISOString();
+    const {error}=await supabase.from('user_notifications').update({read_at:readAt}).eq('id',id);
+    if(error){setMessage('Could not update this notification. Please retry.');return;}
+    setNotifications((all)=>all.map((item)=>item.id===id?{...item,read_at:readAt}:item));
   }
   async function removeSaved(id: string) {
     if (!supabase) return;
@@ -724,7 +734,11 @@ function Saved() {
   }
   return <div className="page-wrap">
     <PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Every next move,<br/><em>in one place.</em></>} copy="Your saved opportunities and application stages are private to your account when account services are enabled."/>
-    <div className="workspace-stats"><div><span className="mono">SAVED ROLES</span><strong>{savedItems.length}</strong></div><div><span className="mono">TRACKED ROLES</span><strong>{records.length}</strong></div><div><span className="mono">IN PROGRESS</span><strong>{records.filter(x=>!['rejected','closed','accepted'].includes(x.status)).length}</strong></div></div>
+    <div className="workspace-stats"><div><span className="mono">SAVED ROLES</span><strong>{savedItems.length}</strong></div><div><span className="mono">TRACKED ROLES</span><strong>{records.length}</strong></div><div><span className="mono">UNREAD UPDATES</span><strong>{notifications.filter(x=>!x.read_at).length}</strong></div></div>
+    <section className="workspace-notifications" aria-labelledby="workspace-notifications-title">
+      <div className="workspace-notifications-head"><div><span className="mono">YOUR OPPORTUNITY UPDATES</span><h2 id="workspace-notifications-title">A few things to revisit.</h2></div><Link to="/passport" className="text-link">Manage preferences <ArrowUpRight size={14}/></Link></div>
+      {notifications.length?notifications.map(item=><article className={'workspace-notification '+(!item.read_at?'is-unread':'')} key={item.id}><div><span className="mono">{item.notification_type==='new_opportunity'?'NEW MATCH':'LISTING UPDATE'} · {new Date(item.created_at).toLocaleDateString('en-GB')}</span><strong>{item.title}</strong><p>{item.body}</p></div>{!item.read_at&&<button type="button" className="clear-button" onClick={()=>markNotificationRead(item.id)}>Mark read</button>}</article>):<p className="form-small">New eligible opportunities and important listing changes will appear here when they match your location and notification settings.</p>}
+    </section>
     {savedItems.length===0&&records.length===0&&<section className="workspace-onboarding" aria-labelledby="workspace-start-title">
       <span className="mono">YOUR FIRST THREE STEPS</span>
       <h2 id="workspace-start-title">Set up your workspace.</h2>
