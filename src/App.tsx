@@ -39,7 +39,6 @@ type Opportunity = {
   deadline: string | null;
   source_url: string;
   application_url: string;
-  referral_url?: string | null;
   verification_status: 'verified' | 'needs_recheck' | 'unconfirmed';
   last_verified_at: string | null;
   is_featured?: boolean;
@@ -532,10 +531,10 @@ function OpportunityDetail() {
     const { error } = await supabase.from('applications').upsert({ opportunity_id:item.id, status:'interested' }, { onConflict:'user_id,opportunity_id', ignoreDuplicates:true });
     setActionMessage(error ? 'Could not add this opportunity to your tracker.' : 'Added to your application tracker.');
   }
-  const applyUrl = item.referral_url || item.application_url;
+  const applyUrl = item.application_url;
   return <div className="detail-page">
     <div className="detail-topline"><Link to="/jobs"><ArrowLeft size={16}/> ALL OPPORTUNITIES</Link><span className="mono">OPPORTUNITY / {item.category.toUpperCase()}</span></div>
-    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{applyUrl && !preview ? <a className="button button-line" href={applyUrl} target="_blank" rel="noopener noreferrer">{item.referral_url ? 'Apply via referral' : 'Apply'} <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
+    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{applyUrl && !preview ? <a className="button button-line" href={applyUrl} target="_blank" rel="noopener noreferrer">Apply <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
     {item.currency && (item.compensation_min !== null || item.compensation_max !== null) && <SalaryConverter amount={item.compensation_min ?? item.compensation_max ?? 0} currency={item.currency} />}
     {preview && <div className="preview-banner detail-preview"><span className="mono">ILLUSTRATIVE EXAMPLE</span><p>This is not a real vacancy. No employer or application route has been verified.</p></div>}
     <section className="detail-info section-pad"><div className="detail-info-heading"><Kicker>THE INFORMATION THAT MATTERS</Kicker><h2>Know before<br/><em>you commit.</em></h2></div><div className="detail-accordions">
@@ -860,7 +859,6 @@ function Admin() {
       deadline:String(fd.get('deadline')||'')||null,
       source_url:sourceUrl,
       application_url:applicationUrl||null,
-      referral_url:String(fd.get('referral_url')||'').trim()||null,
       verification_status:verificationStatus,
       publication_status:publicationStatus,
       last_verified_at:sourceAndEligibilityChecked?now:null,
@@ -1002,8 +1000,7 @@ function Admin() {
       <label className="form-wide">Payout methods confirmed for this listing (comma separated)<input name="payout_methods" defaultValue={editingOpportunity?.payout_methods?.join(', ')||''} placeholder="Payoneer, bank transfer, bKash"/></label>
       <label className="form-wide">Original source URL<input name="source_url" type="url" required defaultValue={editingOpportunity?.source_url||''} placeholder="https://official-platform.example/opportunity"/></label>
       <label className="form-wide">Application URL<input name="application_url" type="url" defaultValue={editingOpportunity?.application_url||''} placeholder="https://official-platform.example/apply"/></label>
-      <label className="form-wide">Optional referral URL<input name="referral_url" type="url" defaultValue={editingOpportunity?.referral_url||''} placeholder="https://official-platform.example/referral"/><small>Only use a genuine, authorised referral destination. When supplied, this is the destination used by the Apply button.</small></label>
-
+      
       <div className="form-wide admin-placement-editor">
         <span className="mono">PUBLIC PLACEMENT CONTROLS</span>
         <label><input name="is_featured" type="checkbox" defaultChecked={Boolean(editingOpportunity?.is_featured)}/> Featured opportunity (sorted above standard listings)</label>
