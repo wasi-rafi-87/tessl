@@ -59,6 +59,31 @@ Deno.serve(async (req: Request) => {
 
   if (requestError || !requestRow) return json({ error: "The deletion request could not be recorded. No account data was deleted." }, 500);
 
+  const { error: inquiryCleanupError } = await admin
+    .from("business_inquiries")
+    .delete()
+    .eq("email", user.email);
+  if (inquiryCleanupError) {
+    await admin.from("data_subject_requests").update({
+      status: "in_review",
+      response_notes: "Contact-record cleanup failed. The account remains active and requires administrator review.",
+    }).eq("id", requestRow.id);
+    return json({ error: "Your contact records could not be cleared. Your account remains active; the request is queued for review." }, 500);
+  }
+
+  const { error: priorRequestCleanupError } = await admin
+    .from("data_subject_requests")
+    .delete()
+    .eq("email", user.email)
+    .neq("id", requestRow.id);
+  if (priorRequestCleanupError) {
+    await admin.from("data_subject_requests").update({
+      status: "in_review",
+      response_notes: "Prior privacy-request cleanup failed. The account remains active and requires administrator review.",
+    }).eq("id", requestRow.id);
+    return json({ error: "Earlier privacy records could not be cleared. Your account remains active; the request is queued for review." }, 500);
+  }
+
   const { error: deletionError } = await admin.auth.admin.deleteUser(user.id);
   if (deletionError) {
     await admin.from("data_subject_requests").update({
@@ -68,11 +93,17 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Account deletion could not be completed. Your request has been recorded for administrator review." }, 500);
   }
 
-  await admin.from("data_subject_requests").update({
+  const { error: auditError } = await admin.from("data_subject_requests").update({
+    requester_name: "Deleted account",
+    email: `deleted-${user.id}@redacted.invalid`,
     status: "completed",
-    response_notes: "Account deleted through the authenticated self-service endpoint. Profile, saved opportunities, consent records and application-tracker rows were removed through their configured foreign-key cascades. This request record is retained as a minimal audit record.",
+    response_notes: "Authenticated self-service account deletion completed. The profile, consent records, saved opportunities, application tracker, previous privacy requests and contact enquiries were deleted. This anonymised audit record is retained; provider backups and security logs follow their retention schedules.",
     completed_at: new Date().toISOString(),
   }).eq("id", requestRow.id);
+
+  if (auditError) {
+    await admin.from("data_subject_requests").delete().eq("id", requestRow.id);
+  }
 
   return json({ success: true, message: "Your Opendora account has been deleted." });
 });
