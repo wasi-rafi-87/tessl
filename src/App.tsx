@@ -31,6 +31,7 @@ type Opportunity = {
   eligible_countries: string[];
   excluded_countries?: string[];
   skills: string[];
+  payout_methods?: string[];
   compensation_min: number | null;
   compensation_max: number | null;
   currency: string | null;
@@ -540,6 +541,7 @@ function OpportunityDetail() {
         ['overview','About the opportunity',item.description || 'The source description has not been added.'],
         ['eligibility','Country eligibility',(item.eligible_countries || []).length ? item.eligible_countries.join(', ') : 'Not confirmed. Do not assume that remote work means applications are accepted from every country.'],
         ['compensation','Compensation',item.compensation_min || item.compensation_max ? [item.compensation_min,item.compensation_max].filter(Boolean).join('–') + ' ' + (item.currency || '') + ' / ' + (item.payment_unit || 'unit not stated') : 'Not stated by the source or not yet verified.'],
+        ['payout','Payout methods',(item.payout_methods || []).length ? item.payout_methods.join(', ') : 'Not confirmed for this specific opportunity. Confirm that the method is available in your country before accepting work.'],
         ['skills','Skills and requirements',(item.skills || []).join(', ') || 'Requirements have not been confirmed.'],
         ['source','Source and verification',item.source_url ? 'Original source: ' + item.source_url + '. Last checked: ' + (item.last_verified_at || 'Not recorded') : 'No source record is available for this preview.'],
       ].map(([id,title,copy]) => <div className="detail-accordion" key={id}><button onClick={() => setOpen(open === id ? '' : id)}><span>{title}</span><ChevronDown className={open === id ? 'rotate' : ''}/></button>{open === id && <div className="accordion-copy">{copy}</div>}</div>)}
@@ -821,6 +823,7 @@ function Admin() {
       compensation_max:compensationMax,
       currency:String(fd.get('currency')||'')||null,
       payment_unit:String(fd.get('payment_unit')||'')||null,
+      payout_methods:String(fd.get('payout_methods')||'').split(',').map(x=>x.trim()).filter(Boolean),
       deadline:String(fd.get('deadline')||'')||null,
       source_url:sourceUrl,
       application_url:applicationUrl||null,
@@ -962,6 +965,7 @@ function Admin() {
       <label>Maximum compensation<input name="compensation_max" type="number" min="0" step="0.01" defaultValue={editingOpportunity?.compensation_max??''}/></label>
       <label>Currency<input name="currency" defaultValue={editingOpportunity?.currency||''} placeholder="USD"/></label>
       <label>Payment unit<input name="payment_unit" defaultValue={editingOpportunity?.payment_unit||''} placeholder="hour / task / accepted item"/></label>
+      <label className="form-wide">Payout methods confirmed for this listing (comma separated)<input name="payout_methods" defaultValue={editingOpportunity?.payout_methods?.join(', ')||''} placeholder="Payoneer, bank transfer, bKash"/></label>
       <label className="form-wide">Original source URL<input name="source_url" type="url" required defaultValue={editingOpportunity?.source_url||''} placeholder="https://official-platform.example/opportunity"/></label>
       <label className="form-wide">Application URL<input name="application_url" type="url" defaultValue={editingOpportunity?.application_url||''} placeholder="https://official-platform.example/apply"/></label>
 
