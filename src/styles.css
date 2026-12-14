@@ -952,3 +952,5 @@
 .admin-analytics-grid article strong{font-size:clamp(28px,4vw,44px);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
 .admin-analytics-grid article small{font-size:10px;color:var(--muted)}
 @media(max-width:650px){.admin-analytics{padding:15px}.admin-analytics .admin-toolbar{align-items:flex-start;flex-direction:column}.admin-analytics-grid{grid-template-columns:1fr 1fr;gap:8px}.admin-analytics-grid article{min-height:110px;padding:13px}}
+
+.contact-honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
