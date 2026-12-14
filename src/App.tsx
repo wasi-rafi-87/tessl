@@ -841,7 +841,8 @@ function Admin() {
   const [rows,setRows]=useState<Opportunity[]>([]);
   const [inquiries,setInquiries]=useState<any[]>([]);
   const [privacyRequests,setPrivacyRequests]=useState<any[]>([]);
-  const [activeSection,setActiveSection]=useState<'opportunities'|'inquiries'|'privacy'>('opportunities');
+  const [analyticsRows,setAnalyticsRows]=useState<Array<{event_name:string;total_events:number;last_7_days:number;unique_network_addresses_7d:number}>>([]);
+  const [activeSection,setActiveSection]=useState<'opportunities'|'inquiries'|'privacy'|'analytics'>('opportunities');
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [message,setMessage]=useState('');
@@ -854,17 +855,19 @@ function Admin() {
     if (!supabase || profile?.role!=='admin') { setLoading(false); return; }
     setLoading(true);
     try {
-      const [opportunitiesResult,inquiriesResult,privacyResult]=await Promise.all([
+      const [opportunitiesResult,inquiriesResult,privacyResult,analyticsResult]=await Promise.all([
         supabase.from('opportunities').select('*').order('updated_at',{ascending:false}),
         supabase.from('business_inquiries').select('*').order('created_at',{ascending:false}),
         supabase.from('data_subject_requests').select('*').order('created_at',{ascending:false}),
+        supabase.rpc('get_admin_analytics'),
       ]);
-      if(opportunitiesResult.error||inquiriesResult.error||privacyResult.error) {
+      if(opportunitiesResult.error||inquiriesResult.error||privacyResult.error||analyticsResult.error) {
         setMessage('Some operations data could not be loaded. Refresh the workspace and try again.');
       }
       setRows((opportunitiesResult.data as Opportunity[])||[]);
       setInquiries(inquiriesResult.data||[]);
       setPrivacyRequests(privacyResult.data||[]);
+      setAnalyticsRows(analyticsResult.data||[]);
       setPlacementDrafts({});
     } catch {
       setMessage('The operations workspace could not be reached. Refresh the page to retry.');
@@ -1089,7 +1092,10 @@ function Admin() {
       <button type="button" role="tab" aria-selected={activeSection==='opportunities'} className={activeSection==='opportunities'?'active':''} onClick={()=>{setActiveSection('opportunities');setShowForm(false);setEditingId(null);}}>Opportunity index</button>
       <button type="button" role="tab" aria-selected={activeSection==='inquiries'} className={activeSection==='inquiries'?'active':''} onClick={()=>{setActiveSection('inquiries');setShowForm(false);setEditingId(null);}}>Business enquiries <span>{inquiries.filter(x=>x.status==='new').length}</span></button>
       <button type="button" role="tab" aria-selected={activeSection==='privacy'} className={activeSection==='privacy'?'active':''} onClick={()=>{setActiveSection('privacy');setShowForm(false);setEditingId(null);}}>Privacy requests <span>{privacyRequests.filter(x=>x.status==='new').length}</span></button>
+      <button type="button" role="tab" aria-selected={activeSection==='analytics'} className={activeSection==='analytics'?'active':''} onClick={()=>{setActiveSection('analytics');setShowForm(false);setEditingId(null);}}>Analytics</button>
     </div>
+
+    {activeSection==='analytics'&&<section className="admin-analytics" aria-labelledby="admin-analytics-title"><div className="admin-toolbar"><div><span className="mono">PRODUCT PERFORMANCE / LAST 7 DAYS</span><h2 id="admin-analytics-title">What people are doing.</h2></div><button className="button button-line" type="button" onClick={loadRows}>Refresh metrics</button></div><div className="admin-analytics-grid">{[{key:'page_view',label:'Page views'},{key:'signup_started',label:'Registration starts'},{key:'signup_completed',label:'Confirmed registrations'},{key:'opportunity_view',label:'Opportunity views'},{key:'apply_click',label:'Apply clicks'},{key:'assessment_completed',label:'Completed assessments'}].map(metric=>{const row=analyticsRows.find(item=>item.event_name===metric.key);return <article key={metric.key}><span className="mono">{metric.label}</span><strong>{row?.last_7_days||0}</strong><small>{row?.total_events||0} all-time events</small></article>;})}</div><p className="form-small">Approximate unique network addresses over seven days: {analyticsRows[0]?.unique_network_addresses_7d||0}. Event totals are activity counts, not unique people. Registration completion is recorded after an email-confirmation callback.</p></section>}
 
     {activeSection==='opportunities'&&<div className="admin-toolbar">
       <button className="button button-ink" type="button" onClick={()=>{if(showForm){setShowForm(false);setEditingId(null);}else{startNewOpportunity();}}}>{showForm?'Close editor':'Add opportunity'} <ArrowUpRight size={16}/></button>
@@ -1210,6 +1216,7 @@ function AuthCallback() {
   useEffect(() => {
     if (loading) return;
     if (user) {
+      if(!requestedNext) void trackEvent('signup_completed','/auth/callback');
       setStatus('Your account is confirmed. Opening the requested secure page…');
       navigate(nextPath,{replace:true});
       return;
