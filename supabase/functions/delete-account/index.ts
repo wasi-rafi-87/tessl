@@ -33,7 +33,8 @@ Deno.serve(async (req: Request) => {
   const user = authData.user;
   if (authError || !user || !user.email) return json({ error: "Your session could not be verified. Sign in again and retry." }, 401);
 
-  const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const { data: profile, error: profileError } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profileError) return json({ error: "Account permissions could not be checked. No account data was deleted." }, 503);
   if (profile?.role === "admin") {
     const { count, error: adminCountError } = await admin
       .from("profiles")
