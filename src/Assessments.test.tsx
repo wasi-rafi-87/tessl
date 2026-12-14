@@ -20,7 +20,7 @@ function renderAssessment(path: string, Component: typeof AssessmentHub | typeof
               Routes,
               null,
               createElement(Route, {
-                path: '/assessments/:assessmentId',
+                path: '/intelligence/:assessmentId',
                 element: createElement(AssessmentRunner),
               }),
             )
@@ -45,17 +45,18 @@ afterEach(() => {
 
 describe('Opendora assessment screens', () => {
   it('renders the four assessment entry points', () => {
-    const container = renderAssessment('/assessments', AssessmentHub);
-    const links = container.querySelectorAll('a[href^="/assessments/"]');
-    expect(links).toHaveLength(4);
+    const container = renderAssessment('/intelligence', AssessmentHub);
+    const links = container.querySelectorAll('a[href^="/intelligence/"]');
+    expect(links).toHaveLength(5);
     expect(container.textContent).toContain('Eligibility check');
     expect(container.textContent).toContain('Skills readiness');
     expect(container.textContent).toContain('Application readiness');
     expect(container.textContent).toContain('Payment readiness');
+    expect(container.textContent).toContain('Tell us what work fits your world.');
   });
 
   it('requires an answer before enabling the next question', () => {
-    const container = renderAssessment('/assessments/eligibility', AssessmentRunner);
+    const container = renderAssessment('/intelligence/eligibility', AssessmentRunner);
     const next = Array.from(container.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Next question'),
     );
@@ -71,7 +72,7 @@ describe('Opendora assessment screens', () => {
   });
 
   it('shows verification guidance when a hard country blocker is selected', () => {
-    const container = renderAssessment('/assessments/eligibility', AssessmentRunner);
+    const container = renderAssessment('/intelligence/eligibility', AssessmentRunner);
 
     const radios = () => Array.from(container.querySelectorAll('input[type="radio"]')) as HTMLInputElement[];
     const choose = (index: number) => click(radios()[index]);
