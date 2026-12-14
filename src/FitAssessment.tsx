@@ -19,7 +19,7 @@ type FitAnswers = {
 type Opportunity = {
   id: string; slug: string; title: string; organisation: string; category: string;
   work_type: string; arrangement: string; summary: string; eligible_countries: string[];
-  skills: string[]; currency: string | null; compensation_min: number | null;
+  skills: string[]; payout_methods?: string[]; currency: string | null; compensation_min: number | null;
   compensation_max: number | null; application_url: string; verification_status: string;
 };
 const emptyAnswers: FitAnswers = {
@@ -114,8 +114,19 @@ export function FitAssessment() {
               : answers.workType === 'Creative, writing & content work'
                 ? /creative|writing|content|media/i.test(category)
                 : answers.workType === 'Specialist expert review' ? /expert|specialist|subject matter/i.test(category) : true;
-      return { job, eligible, domainMatch, preferenceMatch, score: Number(eligible) * 4 + Number(domainMatch) * 2 + Number(preferenceMatch) };
-    }).filter((entry) => entry.eligible).sort((a,b) => b.score-a.score).slice(0,5);
+      const payoutTerms: Record<string, string[]> = {
+        'Payoneer to local bank': ['payoneer'],
+        'Direct bank transfer / SWIFT': ['bank transfer', 'swift', 'bank'],
+        'Wise': ['wise'],
+        'Airtm': ['airtm'],
+        'Mobile money (bKash / Nagad)': ['bkash', 'nagad', 'mobile money'],
+      };
+      const requestedPayouts = payoutTerms[answers.payout] || [];
+      const payoutMatch = requestedPayouts.length === 0 || (job.payout_methods || []).some((method) =>
+        requestedPayouts.some((term) => method.toLowerCase().includes(term)),
+      );
+      return { job, eligible, domainMatch, preferenceMatch, payoutMatch, score: Number(eligible) * 4 + Number(domainMatch) * 2 + Number(preferenceMatch) + Number(payoutMatch) };
+    }).filter((entry) => entry.eligible && entry.payoutMatch).sort((a,b) => b.score-a.score).slice(0,5);
   }, [jobs, answers]);
 
   function choose(value: string) {
@@ -181,7 +192,7 @@ export function FitAssessment() {
       <div className="fit-save-row">{user ? <button className="fit-next" type="button" onClick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save to my account'} <Check size={16}/></button> : <Link className="fit-next" to="/join">Sign in to save your profile <ArrowRight size={15}/></Link>}<button className="fit-ghost" type="button" onClick={restart}><RotateCcw size={15}/> Retake</button></div>
       {message && <p className="fit-message" role="status">{message}</p>}
       <div className="fit-matches"><div className="fit-matches-head"><span className="fit-kicker">YOUR MATCHED OPPORTUNITIES</span><Link to="/jobs">View all <ArrowRight size={14}/></Link></div>
-        {answers.ageEligible !== 'Yes' ? <p>We have not shown matched listings because the minimum-age requirement is not confirmed. Check each provider’s age rules before applying. You can update this answer by retaking the assessment.</p> : jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,preferenceMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · aligns with your preferred work' : ''} · {job.verification_status === 'verified' ? 'Source verified' : 'Recheck intake and terms'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently match your country. Keep your profile saved and check again as the catalogue grows.</p>}
+        {answers.ageEligible !== 'Yes' ? <p>We have not shown matched listings because the minimum-age requirement is not confirmed. Check each provider’s age rules before applying. You can update this answer by retaking the assessment.</p> : jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,preferenceMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · aligns with your preferred work' : ''} · {job.payout_methods?.length ? job.payout_methods.join(', ') : 'Payout not confirmed'} · {job.verification_status === 'verified' ? 'Source verified' : 'Recheck intake and terms'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently satisfy your country and confirmed payout preference. Keep your profile saved and check again as the catalogue grows.</p>}
       </div>
     </section>}
   </div>;
