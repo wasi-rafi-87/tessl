@@ -123,7 +123,7 @@ export function FitAssessment() {
             ? /entry|junior|beginner|contributor|annotation|transcription|task/i.test(profileText)
             : true;
       const workDetails = [job.work_type, job.summary, job.description].join(' ').toLowerCase();
-      const hoursRequired = workDetails.match(/(?:minimum|at least)?\\s*(\\d{1,2})\\s*(?:hours?|hrs?)\\s*(?:per|\\/)\\s*week/i);
+      const hoursRequired = workDetails.match(/(?:minimum|at least)?\s*(\d{1,2})\s*(?:hours?|hrs?)\s*(?:per|\/)\s*week/i);
       const capacityHours = answers.availability === 'Under 5 hours' ? 4
         : answers.availability === '5–10 hours' ? 10
           : answers.availability === '10–20 hours' ? 20
