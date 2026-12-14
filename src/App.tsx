@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness,
   Check, ChevronDown, Compass, ExternalLink, Filter, Layers3, LockKeyhole, LogOut,
-  Search, ShieldCheck,
+  Search,
 } from 'lucide-react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { gsap } from 'gsap';
@@ -153,15 +153,12 @@ function App() {
   useReveal(location.pathname);
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [assessmentMenuOpen, setAssessmentMenuOpen] = useState(false);
-  const assessmentMenuRef = useRef<HTMLDivElement>(null);
   const [clock, setClock] = useState('');
   useEffect(() => {
     window.scrollTo(0, 0);
     void trackEvent('page_view', location.pathname);
     if (location.pathname.startsWith('/jobs/')) void trackEvent('opportunity_view', location.pathname);
     setMenuOpen(false);
-    setAssessmentMenuOpen(false);
   }, [location.pathname]);
   useEffect(() => {
     const pages: Record<string, { title: string; description: string }> = {
@@ -197,23 +194,6 @@ function App() {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!assessmentMenuOpen) return;
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      if (event.target instanceof Node && !assessmentMenuRef.current?.contains(event.target)) {
-        setAssessmentMenuOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAssessmentMenuOpen(false);
-    };
-    document.addEventListener('pointerdown', closeOnOutsidePress);
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsidePress);
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [assessmentMenuOpen]);
-  useEffect(() => {
     const update = () => setClock(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()) + ' · DHAKA UTC+6');
     update();
     const id = window.setInterval(update, 1000);
@@ -223,43 +203,16 @@ function App() {
   return (
     <div className="site-shell">
       <header className="topbar">
-        <div className="brand-assessment-wrap" ref={assessmentMenuRef}>
-          <button
-            type="button"
-            className="brand brand-assessment-trigger"
-            aria-label="Open Opendora assessment options"
-            aria-expanded={assessmentMenuOpen}
-            aria-controls="opendora-assessment-menu"
-            onClick={() => setAssessmentMenuOpen((open) => !open)}
-          >
-            <span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="" /></span>
-            <span className="brand-word">OPENDORA</span>
-            <span className="brand-divider" />
-            <span className="brand-current">AI WORK INTELLIGENCE</span>
-            <ChevronDown size={13} className={assessmentMenuOpen ? 'brand-menu-chevron is-open' : 'brand-menu-chevron'} />
-          </button>
-          {assessmentMenuOpen && (
-            <nav className="brand-assessment-menu" id="opendora-assessment-menu" aria-label="Opendora assessment options">
-              <span className="brand-assessment-menu-kicker">ASSESSMENT STUDIO / 04 QUICK CHECKS</span>
-              <Link to="/assessments" onClick={() => setAssessmentMenuOpen(false)} className="brand-assessment-menu-all">
-                View all assessments <ArrowUpRight size={14} />
-              </Link>
-              <Link to="/assessments/eligibility" onClick={() => setAssessmentMenuOpen(false)}>01 <span>Eligibility check</span><ArrowUpRight size={13} /></Link>
-              <Link to="/assessments/skills" onClick={() => setAssessmentMenuOpen(false)}>02 <span>Skills readiness</span><ArrowUpRight size={13} /></Link>
-              <Link to="/assessments/application" onClick={() => setAssessmentMenuOpen(false)}>03 <span>Application readiness</span><ArrowUpRight size={13} /></Link>
-              <Link to="/assessments/payment" onClick={() => setAssessmentMenuOpen(false)}>04 <span>Payment readiness</span><ArrowUpRight size={13} /></Link>
-            </nav>
-          )}
-        </div>
+        <Link className="brand brand-home" to="/" aria-label="Opendora home"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="" /></span></Link>
         <nav className="top-navigation" aria-label="Main navigation">
-          {[['Home', '/'], ['Opportunities', '/jobs'], ['Explore', '/explore'], ['Blogs', '/intelligence'], ['Check your fit', '/fit']].map(([label, href]) => <Link key={href} to={href} className={location.pathname === href || (href !== '/' && location.pathname.startsWith(href)) ? 'active' : ''}>{label}</Link>)}
+          {[['Home', '/'], ['Opportunities', '/jobs'], ['Explore', '/explore'], ['Intelligence', '/intelligence']].map(([label, href]) => <Link key={href} to={href} className={location.pathname === href || (href !== '/' && location.pathname.startsWith(href)) ? 'active' : ''}>{label}</Link>)}
         </nav>
         <div className="topbar-right">
           <span className="online-status" aria-hidden="true"><i /> SOURCE-FIRST INDEX</span>
           <span className="utc-clock">{clock}</span>
           <Link className="topbar-cta" to="/jobs">Explore <ArrowUpRight size={15} /></Link>
           <button className={'menu-trigger ' + (menuOpen ? 'is-open' : '')} onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>
-            <span>{menuOpen ? 'CLOSE' : 'MENU'}</span><i /><i />
+            <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span><i /><i />
           </button>
         </div>
       </header>
@@ -271,7 +224,7 @@ function App() {
           <nav className="menu-primary">
             {[
               ['01', 'Home', '/'], ['02', 'Opportunities', '/jobs'], ['03', 'Explore', '/explore'],
-              ['04', 'Blogs', '/intelligence'], ['05', 'Check your fit', '/fit'], ['06', 'Your workspace', '/saved'], ['07', 'Eligibility passport', '/passport'],
+              ['04', 'Intelligence', '/intelligence'], ['05', 'Your workspace', '/saved'], ['06', 'Eligibility passport', '/passport'],
             ].map(([n, label, href]) => (
               <Link key={href} to={href} onClick={() => setMenuOpen(false)}><span>{n}</span>{label}<ArrowUpRight /></Link>
             ))}
