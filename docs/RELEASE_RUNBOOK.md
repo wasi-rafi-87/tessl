@@ -39,6 +39,10 @@ Do not delete the failed deployment or its logs during incident review.
 - Test the forward fix against a safe copy or isolated environment where available.
 - Verify row-level security and function permissions again after the repair.
 
+## Hosting-plan gate
+
+- Vercel Hobby is restricted to personal or non-commercial use under Vercel's current Terms of Service. Do not use this plan for a commercial Opendora launch. Confirm an eligible commercial plan or move to a host whose terms permit the intended use before public commercial release.
+
 ## Incident notes
 
 - Vercel deployment API may enforce daily deployment limits. If it rejects a deployment, keep the current READY deployment live and retry only after the provider's stated reset window. Do not claim that source changes are live until deployment metadata confirms it.
