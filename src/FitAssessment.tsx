@@ -64,6 +64,12 @@ export function FitAssessment() {
 
   useEffect(() => {
     try {
+      const savedProfile = profile?.work_preferences?.opportunity_fit as Partial<FitAnswers> | undefined;
+      if (savedProfile && savedProfile.country) {
+        setAnswers({ ...emptyAnswers, ...savedProfile });
+        setComplete(Boolean((savedProfile as Record<string, unknown>).completed_at));
+        return;
+      }
       const stored = localStorage.getItem(storageKey);
       if (stored) {
         const parsed = JSON.parse(stored) as { answers?: Partial<FitAnswers>; complete?: boolean };
@@ -93,7 +99,7 @@ export function FitAssessment() {
     const country = answers.country.trim().toLowerCase();
     const terms = categoryTerms[answers.domain] || [];
     return jobs.map((job) => {
-      const eligible = (job.eligible_countries || []).some((name) => name.toLowerCase() === country);
+      const eligible = answers.ageEligible === 'Yes' && (job.eligible_countries || []).some((name) => name.toLowerCase() === country);
       const category = [job.category, job.title, job.summary, ...(job.skills || [])].join(' ').toLowerCase();
       const domainMatch = terms.some((term) => category.includes(term));
       const preferenceMatch = answers.workType === 'Open to several types' || answers.workType === 'AI training, evaluation & human feedback'
@@ -165,7 +171,7 @@ export function FitAssessment() {
       <div className="fit-save-row">{user ? <button className="fit-next" type="button" onClick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save to my account'} <Check size={16}/></button> : <Link className="fit-next" to="/join">Sign in to save your profile <ArrowRight size={15}/></Link>}<button className="fit-ghost" type="button" onClick={restart}><RotateCcw size={15}/> Retake</button></div>
       {message && <p className="fit-message" role="status">{message}</p>}
       <div className="fit-matches"><div className="fit-matches-head"><span className="fit-kicker">YOUR MATCHED OPPORTUNITIES</span><Link to="/jobs">View all <ArrowRight size={14}/></Link></div>
-        {jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,preferenceMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · aligns with your preferred work' : ''} · {job.verification_status === 'verified' ? 'Source verified' : 'Recheck intake and terms'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently match your country. Keep your profile saved and check again as the catalogue grows.</p>}
+        {answers.ageEligible !== 'Yes' ? <p>We have not shown matched listings because the minimum-age requirement is not confirmed. Check each provider’s age rules before applying. You can update this answer by retaking the assessment.</p> : jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,preferenceMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · aligns with your preferred work' : ''} · {job.verification_status === 'verified' ? 'Source verified' : 'Recheck intake and terms'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently match your country. Keep your profile saved and check again as the catalogue grows.</p>}
       </div>
     </section>}
   </div>;
