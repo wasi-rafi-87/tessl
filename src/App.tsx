@@ -313,7 +313,7 @@ function Home() {
           <div className={'hero-art ' + (heroPanelOpen ? 'hero-art-open' : '')} aria-label="Opendora interactive opportunity compass">
             <div className="hero-art-stage" aria-hidden="true">
               <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-orbit orbit-three" />
-              <div className="art-logo-core" aria-label="The Opendora mark, rendered as an animated 3D block"><div className="art-logo-solid" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <img key={index} className="art-logo-side" src="/brand/upscaled_max_4x.png" alt="" style={{ transform: `translateZ(${-index * 2}px)` }} />)}<img className="art-logo-face" src="/brand/upscaled_max_4x.png" alt="" /></div></div>
+              <div className="art-logo-core" aria-label="The Opendora mark, rendered as an animated 3D block"><div className="art-logo-solid" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <img key={index} className="art-logo-side" src="/brand/upscaled_max_4x.png" alt="" style={{ transform: `translateZ(${-index * 1.8}px)` }} />)}<img className="art-logo-face" src="/brand/upscaled_max_4x.png" alt="" /><img className="art-logo-back" src="/brand/upscaled_max_4x.png" alt="" /></div></div>
               <span className="art-cross cross-one">+</span><span className="art-cross cross-two">+</span>
               <span className="art-coordinate mono">23°48' N<br />90°24' E</span>
               <span className="art-caption mono">FIND YOUR SIGNAL</span>
