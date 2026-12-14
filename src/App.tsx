@@ -859,7 +859,7 @@ function Admin() {
         supabase.from('opportunities').select('*').order('updated_at',{ascending:false}),
         supabase.from('business_inquiries').select('*').order('created_at',{ascending:false}),
         supabase.from('data_subject_requests').select('*').order('created_at',{ascending:false}),
-        supabase.rpc('get_admin_analytics'),
+        supabase.functions.invoke('analytics-summary',{method:'POST'}),
       ]);
       if(opportunitiesResult.error||inquiriesResult.error||privacyResult.error||analyticsResult.error) {
         setMessage('Some operations data could not be loaded. Refresh the workspace and try again.');
@@ -867,7 +867,7 @@ function Admin() {
       setRows((opportunitiesResult.data as Opportunity[])||[]);
       setInquiries(inquiriesResult.data||[]);
       setPrivacyRequests(privacyResult.data||[]);
-      setAnalyticsRows(analyticsResult.data||[]);
+      setAnalyticsRows(analyticsResult.data?.metrics||[]);
       setPlacementDrafts({});
     } catch {
       setMessage('The operations workspace could not be reached. Refresh the page to retry.');
