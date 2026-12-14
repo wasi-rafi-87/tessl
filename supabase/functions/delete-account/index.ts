@@ -33,6 +33,16 @@ Deno.serve(async (req: Request) => {
   const user = authData.user;
   if (authError || !user || !user.email) return json({ error: "Your session could not be verified. Sign in again and retry." }, 401);
 
+  const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role === "admin") {
+    const { count, error: adminCountError } = await admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "admin");
+    if (adminCountError) return json({ error: "Administrator ownership could not be checked. No account data was deleted." }, 503);
+    if ((count ?? 0) <= 1) return json({ error: "The last administrator cannot delete this account until administrator access is transferred." }, 409);
+  }
+
   const displayName = String(user.user_metadata?.full_name || user.email).slice(0, 120);
   const { data: requestRow, error: requestError } = await admin
     .from("data_subject_requests")
