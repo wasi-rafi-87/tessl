@@ -1271,6 +1271,7 @@ function AuthPage() {
         if(error)throw error;
         setMessage('If an account exists for this address, a password-reset link has been sent. Check your inbox and spam folder.');
       } else if(mode==='signup') {
+        void trackEvent('signup_started','/join');
         const acceptedAt=new Date().toISOString();
         const {error,data}=await supabase.auth.signUp({
           email:normalizedEmail,
