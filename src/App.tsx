@@ -312,13 +312,13 @@ function Home() {
         <h1 className="hero-title"><span>AI work,</span><span className="hero-title-offset">made <em>clearer.</em></span></h1>
         <div className="hero-bottom">
           <div className="hero-copy">
-            <p>Find AI-work opportunities. Check eligibility, understand the terms and know how payment works before you invest your time.</p>
-            <div className="hero-actions"><Link to="/jobs" className="button button-ink">Explore <ArrowUpRight size={17} /></Link><Link to="/intelligence" className="button button-line">Read the intelligence <ArrowRight size={16} /></Link></div>
+            <p>Find AI-work opportunities. Check eligibility, understand the terms and know how payment works before you invest your time.</p><DoraMoment variant="hero" title="Start with what matters" copy="Your country, skills and schedule shape which opportunities are realistic."/>
+            <div className="hero-actions"><Link to="/jobs" className="button button-ink">Explore <ArrowUpRight size={17} /></Link><Link to="/intelligence" className="button button-line">Open Intelligence <ArrowRight size={16} /></Link></div>
           </div>
           <div className={'hero-art ' + (heroPanelOpen ? 'hero-art-open' : '')} aria-label="Opendora interactive opportunity compass">
             <div className="hero-art-stage" aria-hidden="true">
               <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-orbit orbit-three" />
-              <div className="art-logo-core"><img src="/brand/upscaled_max_4x.png" alt="" /></div>
+              <div className="art-logo-core" aria-label="The Opendora mark, rendered as an animated 3D block"><div className="art-logo-solid" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <img key={index} className="art-logo-side" src="/brand/upscaled_max_4x.png" alt="" style={{ transform: `translateZ(${-index * 2}px)` }} />)}<img className="art-logo-face" src="/brand/upscaled_max_4x.png" alt="" /></div></div>
               <span className="art-cross cross-one">+</span><span className="art-cross cross-two">+</span>
               <span className="art-coordinate mono">23°48' N<br />90°24' E</span>
               <span className="art-caption mono">FIND YOUR SIGNAL</span>
@@ -330,7 +330,7 @@ function Home() {
               <p>Choose a route. Opendora will keep the source, eligibility and conditions in view.</p>
               <Link to="/jobs" onClick={() => setHeroPanelOpen(false)}>Find opportunities <ArrowUpRight size={17}/></Link>
               <Link to="/explore" onClick={() => setHeroPanelOpen(false)}>Explore types of AI work <ArrowUpRight size={17}/></Link>
-              <Link to="/intelligence" onClick={() => setHeroPanelOpen(false)}>Understand the terms <ArrowUpRight size={17}/></Link>
+              <Link to="/intelligence" onClick={() => setHeroPanelOpen(false)}>Build your work profile <ArrowUpRight size={17}/></Link>
             </div>
           </div>
         </div>
@@ -373,17 +373,6 @@ function Home() {
         {isLocalCatalogue && <div className="preview-banner"><span className="mono">LOCAL PREVIEW CATALOGUE</span><p>Preview records are not connected to a live provider database. Confirm current intake and terms with each original source.</p></div>}
         {loadError && <div className="inline-error" role="alert">{loadError}</div>}
         {loading ? <div className="loading-line">Loading the published catalogue…</div> : loadError ? <div className="empty-state"><h2>The index is temporarily unavailable.</h2><p>Your request was not confirmed. Refresh the page to retry the live catalogue.</p></div> : opportunities.length ? <div className="opportunity-grid">{opportunities.map((item) => <OpportunityCard key={item.id} item={item} />)}</div> : <EmptyState title="The first published opportunities are being prepared." copy="The catalogue will show records only after they are added to the live index and meet the publication checks." action="Explore the work categories" href="/explore" />}
-      </section>
-
-      <section className="section-pad trust-band" data-reveal>
-        <div className="trust-band-left"><Kicker>05 — TRUST IS A PROCESS</Kicker><h2>Source first.<br /><em>Always.</em></h2></div>
-        <div className="trust-band-right"><p>We never invent pay details, infer country eligibility or treat “remote” as “worldwide”. Missing information is clearly identified, not quietly filled with assumptions.</p><Link to="/trust" className="button button-paper">How verification works <ArrowUpRight size={16}/></Link></div>
-        <div className="trust-stamp"><ShieldCheck size={43}/><span className="mono">NO GUARANTEES.<br/>NO GUESSWORK.</span></div>
-      </section>
-
-      <section className="section-pad editorial-section">
-        <div className="section-head" data-reveal><div><Kicker>06 — OPENDORA INTELLIGENCE</Kicker><h2>Understand the<br /><em>fine print.</em></h2></div><Link to="/intelligence" className="text-link">Browse all briefings <ArrowUpRight size={15}/></Link></div>
-        <div className="editorial-grid">{editorial.slice(0, 2).map((a, i) => <Link to={'/intelligence/' + a.slug} className={'editorial-card editorial-card-' + i} key={a.slug} data-reveal><span className="mono">{a.category} · 0{i + 1}</span><h3>{a.title}</h3><p>{a.excerpt}</p><b>READ BRIEFING <ArrowUpRight size={15}/></b></Link>)}</div>
       </section>
 
       <section className="closing-cta section-pad" data-reveal><Kicker>07 — YOUR NEXT MOVE</Kicker><h2>Find the work.<br /><em>Know the terms.</em></h2><div className="closing-bottom"><p>Start with the work. Stay for the clarity.</p><Link to="/jobs" className="button button-ink">Explore Opendora <ArrowUpRight size={16}/></Link></div></section>
