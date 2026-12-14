@@ -939,3 +939,6 @@
  .workspace-notifications-head{align-items:flex-start;flex-direction:column}
  .workspace-notification{flex-direction:column;gap:8px}
 }
+
+.workspace-deadlines{margin:0 0 24px;padding:20px;border:1px solid var(--line);background:rgba(255,255,255,.24)}
+.workspace-deadlines .workspace-notification{border-top:1px solid var(--line)}
