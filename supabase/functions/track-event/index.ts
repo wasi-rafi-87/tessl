@@ -10,6 +10,7 @@ const allowedEvents = new Set([
   "opportunity_view",
   "apply_click",
   "signup_started",
+  "signup_completed",
   "assessment_completed",
 ]);
 const corsHeaders = (origin: string | null) => ({
@@ -19,9 +20,15 @@ const corsHeaders = (origin: string | null) => ({
   "Vary": "Origin",
 });
 
-async function hash(value: string): Promise<string> {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+async function hashIp(value: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map((part) => part.toString(16).padStart(2, "0")).join("");
 }
 
@@ -31,20 +38,22 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: cors });
   if (origin && !allowedOrigins.has(origin)) return new Response("Origin not allowed", { status: 403, headers: cors });
+  if (Number(req.headers.get("content-length") || 0) > 2048) return new Response("Payload too large", { status: 413, headers: cors });
 
   try {
     const body = await req.json();
     const eventName = String(body?.event_name || "");
     const path = String(body?.path || "");
-    if (!allowedEvents.has(eventName) || !path.startsWith("/") || path.startsWith("//") || path.length > 300) {
+    if (!allowedEvents.has(eventName) || !path.startsWith("/") || path.startsWith("//") || path.length > 300 || path.includes("?")) {
       return new Response(JSON.stringify({ error: "Invalid event" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     }
 
-    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const ipHash = await hash(ip);
-    const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const url = Deno.env.get("SUPABASE_URL");
+    if (!secret || !url) throw new Error("Server configuration unavailable");
+    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ipHash = await hashIp(ip, secret);
+    const client = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
     const since = new Date(Date.now() - 60_000).toISOString();
     const { count, error: countError } = await client
       .from("analytics_events")
