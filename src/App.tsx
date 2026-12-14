@@ -692,6 +692,13 @@ function Saved() {
   }, [user]);
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Keep your next<br/><em>moves together.</em></>} copy="Sign in to save opportunities and manage your applications across devices."/><div className="workspace-gate"><LockKeyhole size={36}/><h2>Your Opendora workspace is private.</h2><p>Create an account to keep your saved roles, passport and application history together.</p><Link to="/join" className="button button-ink">Create your account <ArrowUpRight size={16}/></Link></div></div>;
   const stages = ['interested','preparing','applied','assessment','interview','accepted','rejected','closed'];
+  const today = new Date(); today.setHours(0,0,0,0);
+  const deadlineItems = [...savedItems,...records]
+    .map((entry)=>entry.opportunity)
+    .filter((item,index,all)=>item?.deadline && all.findIndex((other)=>other?.id===item.id)===index)
+    .map((item)=>({item,days:Math.ceil((new Date(item.deadline+'T00:00:00').getTime()-today.getTime())/86400000)}))
+    .filter((entry)=>entry.days>=0&&entry.days<=7)
+    .sort((a,b)=>a.days-b.days);
   async function changeStatus(id: string, next: string) {
     if (!supabase) return;
     const { error } = await supabase.from('applications').update({status:next,updated_at:new Date().toISOString()}).eq('id',id);
@@ -735,6 +742,7 @@ function Saved() {
   return <div className="page-wrap">
     <PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Every next move,<br/><em>in one place.</em></>} copy="Your saved opportunities and application stages are private to your account when account services are enabled."/>
     <div className="workspace-stats"><div><span className="mono">SAVED ROLES</span><strong>{savedItems.length}</strong></div><div><span className="mono">TRACKED ROLES</span><strong>{records.length}</strong></div><div><span className="mono">UNREAD UPDATES</span><strong>{notifications.filter(x=>!x.read_at).length}</strong></div></div>
+    {deadlineItems.length>0&&<section className="workspace-deadlines" aria-labelledby="workspace-deadlines-title"><div className="workspace-notifications-head"><div><span className="mono">DEADLINE WATCH</span><h2 id="workspace-deadlines-title">Coming up this week.</h2></div></div>{deadlineItems.map(({item,days})=><article className="workspace-notification" key={item.id}><div><strong>{item.title}</strong><p>{days===0?'Deadline today':days===1?'Deadline tomorrow':days+' days remaining'} · {new Date(item.deadline+'T00:00:00').toLocaleDateString('en-GB')}</p></div><Link to={'/jobs/'+item.slug} className="text-link">Review <ArrowUpRight size={14}/></Link></article>)}</section>}
     <section className="workspace-notifications" aria-labelledby="workspace-notifications-title">
       <div className="workspace-notifications-head"><div><span className="mono">YOUR OPPORTUNITY UPDATES</span><h2 id="workspace-notifications-title">A few things to revisit.</h2></div><Link to="/passport" className="text-link">Manage preferences <ArrowUpRight size={14}/></Link></div>
       {notifications.length?notifications.map(item=><article className={'workspace-notification '+(!item.read_at?'is-unread':'')} key={item.id}><div><span className="mono">{item.notification_type==='new_opportunity'?'NEW MATCH':'LISTING UPDATE'} · {new Date(item.created_at).toLocaleDateString('en-GB')}</span><strong>{item.title}</strong><p>{item.body}</p></div>{!item.read_at&&<button type="button" className="clear-button" onClick={()=>markNotificationRead(item.id)}>Mark read</button>}</article>):<p className="form-small">New eligible opportunities and important listing changes will appear here when they match your location and notification settings.</p>}
