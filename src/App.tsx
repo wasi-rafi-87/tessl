@@ -689,6 +689,15 @@ function Saved() {
   return <div className="page-wrap">
     <PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Every next move,<br/><em>in one place.</em></>} copy="Your saved opportunities and application stages are private to your account when account services are enabled."/>
     <div className="workspace-stats"><div><span className="mono">SAVED ROLES</span><strong>{savedItems.length}</strong></div><div><span className="mono">TRACKED ROLES</span><strong>{records.length}</strong></div><div><span className="mono">IN PROGRESS</span><strong>{records.filter(x=>!['rejected','closed','accepted'].includes(x.status)).length}</strong></div></div>
+    {savedItems.length===0&&records.length===0&&<section className="workspace-onboarding" aria-labelledby="workspace-start-title">
+      <span className="mono">YOUR FIRST THREE STEPS</span>
+      <h2 id="workspace-start-title">Set up your workspace.</h2>
+      <div className="workspace-onboarding-grid">
+        <Link to="/fit"><span>01 / FIT</span><strong>Check your fit</strong><small>Complete your 10-question profile and see relevant matches.</small><ArrowUpRight size={16}/></Link>
+        <Link to="/passport"><span>02 / PROFILE</span><strong>Build your passport</strong><small>Keep your skills, location and work preferences up to date.</small><ArrowUpRight size={16}/></Link>
+        <Link to="/jobs"><span>03 / DISCOVER</span><strong>Explore opportunities</strong><small>Search, compare and save opportunities to return to later.</small><ArrowUpRight size={16}/></Link>
+      </div>
+    </section>}
     <div className="workspace-tabs"><button className={tab==='saved'?'active':''} onClick={()=>setTab('saved')}>Saved opportunities ({savedItems.length})</button><button className={tab==='applications'?'active':''} onClick={()=>setTab('applications')}>Application tracker ({records.length})</button></div>
     {message&&<div className="form-message">{message}</div>}
     {loading?<div className="loading-line">Loading your workspace…</div>:tab==='saved'?(savedItems.length?savedItems.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.opportunity?.organisation||'Opportunity'}</span><h3>{x.opportunity?.title||'Saved opportunity'}</h3><small>{x.opportunity?.category} · {x.opportunity?.verification_status}</small></div><div className="tracker-actions"><Link to={'/jobs/'+x.opportunity?.slug} className="text-link">Open <ArrowUpRight size={14}/></Link><button className="clear-button" onClick={()=>removeSaved(x.id)}>Remove</button><button className="button button-line" onClick={()=>x.opportunity?.id&&startTracking(x.opportunity.id)}>Track application</button></div></div>):<EmptyState title="Your saved list is ready for its first opportunity." copy="Save a role from its detail page and it will stay here across devices." action="Browse opportunities" href="/jobs"/>):(records.length?records.map(x=><div className="tracker-row tracker-application-row" key={x.id}>
