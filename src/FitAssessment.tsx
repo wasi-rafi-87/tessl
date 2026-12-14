@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, RotateCcw, Sparkles } from 
 import { Link } from 'react-router-dom';
 import { useAuth } from './auth/AuthProvider';
 import { supabase } from './lib/supabase';
+import { trackEvent } from './lib/analytics';
 
 type FitAnswers = {
   country: string;
@@ -151,6 +152,7 @@ export function FitAssessment() {
   function next() {
     if (!answers[question.key]) return;
     if (step === questions.length - 1) {
+      void trackEvent('assessment_completed','/fit');
       setComplete(true);
       localStorage.setItem(storageKey, JSON.stringify({ answers: { ...answers, [question.key]: answers[question.key] }, complete: true }));
     } else setStep((current) => current + 1);
