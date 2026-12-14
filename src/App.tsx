@@ -541,7 +541,7 @@ function OpportunityDetail() {
         ['overview','About the opportunity',item.description || 'The source description has not been added.'],
         ['eligibility','Country eligibility',(item.eligible_countries || []).length ? item.eligible_countries.join(', ') : 'Not confirmed. Do not assume that remote work means applications are accepted from every country.'],
         ['compensation','Compensation',item.compensation_min || item.compensation_max ? [item.compensation_min,item.compensation_max].filter(Boolean).join('–') + ' ' + (item.currency || '') + ' / ' + (item.payment_unit || 'unit not stated') : 'Not stated by the source or not yet verified.'],
-        ['payout','Payout methods',(item.payout_methods || []).length ? item.payout_methods.join(', ') : 'Not confirmed for this specific opportunity. Confirm that the method is available in your country before accepting work.'],
+        ['payout','Payout methods',(item.payout_methods || []).length ? (item.payout_methods || []).join(', ') : 'Not confirmed for this specific opportunity. Confirm that the method is available in your country before accepting work.'],
         ['skills','Skills and requirements',(item.skills || []).join(', ') || 'Requirements have not been confirmed.'],
         ['source','Source and verification',item.source_url ? 'Original source: ' + item.source_url + '. Last checked: ' + (item.last_verified_at || 'Not recorded') : 'No source record is available for this preview.'],
       ].map(([id,title,copy]) => <div className="detail-accordion" key={id}><button onClick={() => setOpen(open === id ? '' : id)}><span>{title}</span><ChevronDown className={open === id ? 'rotate' : ''}/></button>{open === id && <div className="accordion-copy">{copy}</div>}</div>)}
