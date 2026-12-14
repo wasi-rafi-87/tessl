@@ -375,16 +375,14 @@ function Home() {
   );
 }
 
-function Verification({ status }: { status: Opportunity['verification_status'] }) {
-  const label = status === 'verified' ? 'Verified' : status === 'needs_recheck' ? 'Needs rechecking' : 'Unconfirmed';
-  return <span className={'verification verification-' + status}><i />{label}</span>;
-}
-
-function OpportunityCard({ item }: { item: Opportunity }) {
+function OpportunityCard({ item, matched = false }: { item: Opportunity; matched?: boolean }) {
   const preview = false;
+  const pay = item.compensation_min !== null && item.compensation_min !== undefined
+    ? (item.currency || '') + ' ' + item.compensation_min + (item.compensation_max && item.compensation_max !== item.compensation_min ? '–' + item.compensation_max : '')
+    : 'Rate not stated';
   return <article className="opportunity-card" data-reveal>
-    <div className="opportunity-card-top"><span className="mono">{item.category}</span><div className="opportunity-card-badges">{item.is_featured&&<span className="mono opportunity-featured-label">FEATURED</span>}<Verification status={item.verification_status}/></div></div>
-    <div className="opportunity-card-main"><span className="mono card-org">{item.organisation}</span><Link to={'/jobs/' + item.slug} className="opportunity-title">{item.title}</Link><p>{item.summary}</p></div>
+    <div className="opportunity-card-top"><span className="mono">{item.category}</span><div className="opportunity-card-badges">{matched && <span className="matched-for-you">Matched for You</span>}{item.is_featured && <span className="mono opportunity-featured-label">FEATURED</span>}</div></div>
+    <div className="opportunity-card-main"><span className="mono card-org">{item.organisation}</span><Link to={'/jobs/' + item.slug} className="opportunity-title">{item.title}</Link><p>{item.summary}</p><div className="opportunity-pay"><strong>{pay}</strong><span>{item.payment_unit || 'Payment frequency not stated'}</span></div></div>
     <div className="opportunity-card-bottom"><span>{item.work_type}</span><span>{item.arrangement}</span><span>{preview ? 'Example record' : item.region}</span></div>
     <Link className="card-open" to={'/jobs/' + item.slug} aria-label={'Open ' + item.title}><ArrowUpRight size={18}/></Link>
   </article>;
@@ -542,7 +540,7 @@ function OpportunityDetail() {
   const applyUrl = item.application_url;
   return <div className="detail-page">
     <div className="detail-topline"><Link to="/jobs"><ArrowLeft size={16}/> ALL OPPORTUNITIES</Link><span className="mono">OPPORTUNITY / {item.category.toUpperCase()}</span></div>
-    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{applyUrl && !preview ? <a className="button button-line" href={applyUrl} target="_blank" rel="noopener noreferrer" onClick={()=>void trackEvent('apply_click',window.location.pathname)}>Apply <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
+    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-compensation"><strong>{item.compensation_min !== null && item.compensation_min !== undefined ? (item.currency || '') + ' ' + item.compensation_min + (item.compensation_max && item.compensation_max !== item.compensation_min ? '–' + item.compensation_max : '') : 'Rate not stated'}</strong><span>{item.payment_unit || 'Payment frequency not stated'}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}<Link className="button button-line" to="/intelligence">Assess Yourself <ArrowUpRight size={15}/></Link>{applyUrl && !preview ? <a className="button button-line" href={applyUrl} target="_blank" rel="noopener noreferrer" onClick={()=>void trackEvent('apply_click',window.location.pathname)}>Apply <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}<DoraMoment variant="opportunity" title="Check your fit before you apply" copy="Review the work profile and country conditions, then compare your answers with this opportunity."/></section>
     {item.currency && (item.compensation_min !== null || item.compensation_max !== null) && <SalaryConverter amount={item.compensation_min ?? item.compensation_max ?? 0} currency={item.currency} />}
     {preview && <div className="preview-banner detail-preview"><span className="mono">ILLUSTRATIVE EXAMPLE</span><p>This is not a real vacancy. No employer or application route has been verified.</p></div>}
     <section className="detail-info section-pad"><div className="detail-info-heading"><Kicker>THE INFORMATION THAT MATTERS</Kicker><h2>Know before<br/><em>you commit.</em></h2></div><div className="detail-accordions">
@@ -552,7 +550,6 @@ function OpportunityDetail() {
         ['compensation','Compensation',item.compensation_min || item.compensation_max ? [item.compensation_min,item.compensation_max].filter(Boolean).join('–') + ' ' + (item.currency || '') + ' / ' + (item.payment_unit || 'unit not stated') : 'Not stated by the source or not yet verified.'],
         ['payout','Payout methods',(item.payout_methods || []).length ? (item.payout_methods || []).join(', ') : 'Not confirmed for this specific opportunity. Confirm that the method is available in your country before accepting work.'],
         ['skills','Skills and requirements',(item.skills || []).join(', ') || 'Requirements have not been confirmed.'],
-        ['source','Source and verification',item.source_url ? 'Original source: ' + item.source_url + '. Last checked: ' + (item.last_verified_at || 'Not recorded') : 'No source record is available for this preview.'],
       ].map(([id,title,copy]) => <div className="detail-accordion" key={id}><button onClick={() => setOpen(open === id ? '' : id)}><span>{title}</span><ChevronDown className={open === id ? 'rotate' : ''}/></button>{open === id && <div className="accordion-copy">{copy}</div>}</div>)}
     </div></section>
     <section className="related-section section-pad"><Kicker>KEEP EXPLORING</Kicker><h2>More ways<br/><em>to move forward.</em></h2><Link to="/jobs" className="button button-ink">Back to the index <ArrowRight size={16}/></Link></section>
