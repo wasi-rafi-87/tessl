@@ -179,6 +179,12 @@ export function FitAssessment() {
     }
   }, [complete, user, profile, autoSaveAttempted]);
 
+  function editAnswers() {
+    setStep(0);
+    setComplete(false);
+    setMessage('Update your choices, then review the refreshed matches. Save again to keep the changes on your account.');
+  }
+
   function restart() {
     setAnswers(emptyAnswers); setStep(0); setComplete(false); setMessage('');
     setAutoSaveAttempted(false);
@@ -204,7 +210,7 @@ export function FitAssessment() {
     </section> : <section className="fit-result">
       <div className="fit-complete-mark"><Check size={26}/></div><span className="fit-kicker">PROFILE COMPLETE · 10 / 10</span><h2>Your next move<br/><em>starts here.</em></h2><p className="fit-result-copy">We’ll prioritise opportunities that match your country, professional profile and preferred work. This is a relevance guide, not a hiring prediction.</p>
       <div className="fit-summary">{questions.map((item) => <div key={item.key}><span>{item.title}</span><strong>{answers[item.key]}</strong></div>)}</div>
-      <div className="fit-save-row">{user ? <button className="fit-next" type="button" onClick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save to my account'} <Check size={16}/></button> : <Link className="fit-next" to="/join">Sign in to save your profile <ArrowRight size={15}/></Link>}<button className="fit-ghost" type="button" onClick={restart}><RotateCcw size={15}/> Retake</button></div>
+      <div className="fit-save-row">{user ? <button className="fit-next" type="button" onClick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save to my account'} <Check size={16}/></button> : <Link className="fit-next" to="/join">Sign in to save your profile <ArrowRight size={15}/></Link>}<button className="fit-ghost" type="button" onClick={editAnswers}><ArrowLeft size={15}/> Edit answers</button><button className="fit-ghost" type="button" onClick={restart}><RotateCcw size={15}/> Start over</button></div>
       {message && <p className="fit-message" role="status">{message}</p>}
       <div className="fit-matches"><div className="fit-matches-head"><span className="fit-kicker">YOUR MATCHED OPPORTUNITIES</span><Link to="/jobs">View all <ArrowRight size={14}/></Link></div>
         {answers.ageEligible !== 'Yes' ? <p>We have not shown matched listings because the minimum-age requirement is not confirmed. Check each provider’s age rules before applying. You can update this answer by retaking the assessment.</p> : jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,preferenceMatch,profileMatch,availabilityMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · preferred work type' : ''}{profileMatch ? ' · professional profile fit' : ''}{availabilityMatch ? ' · schedule fits stated availability' : ' · check weekly time commitment'} · {job.payout_methods?.length ? job.payout_methods.join(', ') : 'Payout not confirmed'} · {job.verification_status === 'verified' ? 'Source verified' : 'Recheck intake and terms'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently satisfy your country and confirmed payout preference. Keep your profile saved and check again as the catalogue grows.</p>}
