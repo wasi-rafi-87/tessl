@@ -1,0 +1,1 @@
+create index if not exists user_notifications_opportunity_id_idx on public.user_notifications(opportunity_id);
