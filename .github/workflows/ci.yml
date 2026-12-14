@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - opportunity-desk/launch-mvp
+      - feature/opendora-assessments-launch-audit
   pull_request:
 
 jobs:
