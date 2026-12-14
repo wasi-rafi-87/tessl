@@ -39,6 +39,7 @@ type Opportunity = {
   deadline: string | null;
   source_url: string;
   application_url: string;
+  referral_url?: string | null;
   verification_status: 'verified' | 'needs_recheck' | 'unconfirmed';
   last_verified_at: string | null;
   is_featured?: boolean;
@@ -531,9 +532,10 @@ function OpportunityDetail() {
     const { error } = await supabase.from('applications').upsert({ opportunity_id:item.id, status:'interested' }, { onConflict:'user_id,opportunity_id', ignoreDuplicates:true });
     setActionMessage(error ? 'Could not add this opportunity to your tracker.' : 'Added to your application tracker.');
   }
+  const applyUrl = item.referral_url || item.application_url;
   return <div className="detail-page">
     <div className="detail-topline"><Link to="/jobs"><ArrowLeft size={16}/> ALL OPPORTUNITIES</Link><span className="mono">OPPORTUNITY / {item.category.toUpperCase()}</span></div>
-    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{item.application_url && !preview ? <a className="button button-line" href={item.application_url} target="_blank" rel="noreferrer">Apply <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
+    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{applyUrl && !preview ? <a className="button button-line" href={applyUrl} target="_blank" rel="noopener noreferrer">{item.referral_url ? 'Apply via referral' : 'Apply'} <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
     {item.currency && (item.compensation_min !== null || item.compensation_max !== null) && <SalaryConverter amount={item.compensation_min ?? item.compensation_max ?? 0} currency={item.currency} />}
     {preview && <div className="preview-banner detail-preview"><span className="mono">ILLUSTRATIVE EXAMPLE</span><p>This is not a real vacancy. No employer or application route has been verified.</p></div>}
     <section className="detail-info section-pad"><div className="detail-info-heading"><Kicker>THE INFORMATION THAT MATTERS</Kicker><h2>Know before<br/><em>you commit.</em></h2></div><div className="detail-accordions">
@@ -657,17 +659,30 @@ function Passport() {
   const { user, profile, refreshProfile } = useAuth();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [deletionBusy, setDeletionBusy] = useState(false);
+  const [deletionMessage, setDeletionMessage] = useState('');
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!supabase || !user) return;
     const form = e.currentTarget;
     setSaving(true);setMessage('');
     const fd = new FormData(form);
-    const payload = {full_name:String(fd.get('full_name')||''),country:String(fd.get('country')||''),languages:String(fd.get('languages')||'').split(',').map(x=>x.trim()).filter(Boolean),skills:String(fd.get('skills')||'').split(',').map(x=>x.trim()).filter(Boolean),experience:String(fd.get('experience')||''),work_preferences:{arrangement:String(fd.get('arrangement')||''),work_types:String(fd.get('work_types')||'')}};
+    const payload = {
+      full_name:String(fd.get('full_name')||''),
+      country:String(fd.get('country')||''),
+      languages:String(fd.get('languages')||'').split(',').map(x=>x.trim()).filter(Boolean),
+      skills:String(fd.get('skills')||'').split(',').map(x=>x.trim()).filter(Boolean),
+      experience:String(fd.get('experience')||''),
+      work_preferences:{
+        ...((profile?.work_preferences||{}) as Record<string, unknown>),
+        arrangement:String(fd.get('arrangement')||''),
+        work_types:String(fd.get('work_types')||''),
+      },
+    };
     try {
       const {error}=await supabase.from('profiles').update(payload).eq('id',user.id);
       if(error) { setMessage('Could not save your passport. Please retry.'); return; }
-      setMessage('Passport saved to your account.');
+      setMessage('Passport saved to your account. Your fit-assessment answers are preserved.');
       await refreshProfile();
     } catch {
       setMessage('The service could not be reached. Your passport was not confirmed; please retry.');
@@ -675,8 +690,30 @@ function Passport() {
       setSaving(false);
     }
   }
+  async function requestAccountDeletion() {
+    if (!supabase || !user) return;
+    if (!user.email) { setDeletionMessage('Your account email could not be read. Contact Opendora support to verify your request.'); return; }
+    const confirmed = window.confirm('Submit a request to delete your Opendora account and associated personal data? Your account will remain active until your identity is verified and the request is processed. Some records may be retained where the law requires it.');
+    if (!confirmed) return;
+    setDeletionBusy(true);setDeletionMessage('');
+    try {
+      const {error}=await supabase.from('data_subject_requests').insert({
+        user_id:user.id,
+        requester_name:profile?.full_name?.trim()||user.email,
+        email:user.email,
+        request_type:'deletion',
+        message:'I request deletion of my Opendora account and associated personal data, subject to identity verification and any lawful retention requirements.',
+      });
+      if(error) { setDeletionMessage('Your deletion request could not be submitted. Please retry or contact support.'); return; }
+      setDeletionMessage('Your account-deletion request has been submitted. It is now queued for identity verification and processing by Opendora. Your account remains active until the request is completed.');
+    } catch {
+      setDeletionMessage('The service could not be reached. Your request was not confirmed; please retry.');
+    } finally {
+      setDeletionBusy(false);
+    }
+  }
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="ELIGIBILITY PASSPORT / 05" title={<>Start with<br/><em>your situation.</em></>} copy="Your passport helps you keep your own location, language, skills and work preferences in one private place."/><div className="workspace-gate"><LockKeyhole size={36}/><p>Sign in to create your private eligibility passport.</p><Link to="/join" className="button button-ink">Sign in / create account <ArrowUpRight size={16}/></Link></div></div>;
-  return <div className="page-wrap"><PageIntro eyebrow="ELIGIBILITY PASSPORT / 05" title={<>Make your<br/><em>starting point visible.</em></>} copy="Your details are private to your account. They are not sent to employers by Opendora."/><form className="passport-form" onSubmit={submit}><label>Full name<input name="full_name" defaultValue={profile?.full_name||''} placeholder="Your name"/></label><label>Country of residence<select name="country" defaultValue={profile?.country||'Bangladesh'}><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>Sri Lanka</option><option>Nepal</option><option>Philippines</option><option>Nigeria</option><option>United Kingdom</option><option>United States</option><option>Other</option></select></label><label>Languages<input name="languages" defaultValue={(profile?.languages||[]).join(', ')} placeholder="English, Bengali"/></label><label>Skills and tools<input name="skills" defaultValue={(profile?.skills||[]).join(', ')} placeholder="Research, writing, quality assurance"/></label><label>Experience level<select name="experience" defaultValue={profile?.experience||''}><option value="">Choose level</option><option>New to AI work</option><option>Entry level</option><option>Some project experience</option><option>Experienced professional</option><option>Specialist / expert</option></select></label><label>Preferred arrangement<select name="arrangement" defaultValue={String(profile?.work_preferences?.arrangement||'Remote')}><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Flexible</option></select></label><label className="form-wide">Preferred work types<input name="work_types" defaultValue={String(profile?.work_preferences?.work_types||'')} placeholder="Contract, project-based, part-time"/></label><div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save passport'} <Check size={15}/></button>{message&&<span>{message}</span>}</div></form></div>;
+  return <div className="page-wrap"><PageIntro eyebrow="ELIGIBILITY PASSPORT / 05" title={<>Make your<br/><em>starting point visible.</em></>} copy="Your details are private to your account. They are not sent to employers by Opendora."/><form className="passport-form" onSubmit={submit}><label>Full name<input name="full_name" defaultValue={profile?.full_name||''} placeholder="Your name"/></label><label>Country of residence<select name="country" defaultValue={profile?.country||'Bangladesh'}><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>Sri Lanka</option><option>Nepal</option><option>Philippines</option><option>Nigeria</option><option>United Kingdom</option><option>United States</option><option>Other</option></select></label><label>Languages<input name="languages" defaultValue={(profile?.languages||[]).join(', ')} placeholder="English, Bengali"/></label><label>Skills and tools<input name="skills" defaultValue={(profile?.skills||[]).join(', ')} placeholder="Research, writing, quality assurance"/></label><label>Experience level<select name="experience" defaultValue={profile?.experience||''}><option value="">Choose level</option><option>New to AI work</option><option>Entry level</option><option>Some project experience</option><option>Experienced professional</option><option>Specialist / expert</option></select></label><label>Preferred arrangement<select name="arrangement" defaultValue={String(profile?.work_preferences?.arrangement||'Remote')}><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Flexible</option></select></label><label className="form-wide">Preferred work types<input name="work_types" defaultValue={String(profile?.work_preferences?.work_types||'')} placeholder="Contract, project-based, part-time"/></label><div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save passport'} <Check size={15}/></button>{message&&<span role="status">{message}</span>}</div></form><section className="trust-method account-deletion-panel"><Kicker>ACCOUNT / DATA RIGHTS</Kicker><h2>Keep control<br/><em>of your data.</em></h2><p>Your account and associated personal data can be submitted for deletion. Opendora will verify the request and review any lawful retention requirements before completing it.</p><button type="button" className="button button-line" onClick={requestAccountDeletion} disabled={deletionBusy}>{deletionBusy?'Submitting request…':'Request account & data deletion'} <ArrowUpRight size={15}/></button>{deletionMessage&&<p className="form-message" role="status">{deletionMessage}</p>}</section></div>;
 }
 
 function Trust() {
@@ -827,6 +864,7 @@ function Admin() {
       deadline:String(fd.get('deadline')||'')||null,
       source_url:sourceUrl,
       application_url:applicationUrl||null,
+      referral_url:String(fd.get('referral_url')||'').trim()||null,
       verification_status:verificationStatus,
       publication_status:publicationStatus,
       last_verified_at:sourceAndEligibilityChecked?now:null,
@@ -968,6 +1006,7 @@ function Admin() {
       <label className="form-wide">Payout methods confirmed for this listing (comma separated)<input name="payout_methods" defaultValue={editingOpportunity?.payout_methods?.join(', ')||''} placeholder="Payoneer, bank transfer, bKash"/></label>
       <label className="form-wide">Original source URL<input name="source_url" type="url" required defaultValue={editingOpportunity?.source_url||''} placeholder="https://official-platform.example/opportunity"/></label>
       <label className="form-wide">Application URL<input name="application_url" type="url" defaultValue={editingOpportunity?.application_url||''} placeholder="https://official-platform.example/apply"/></label>
+      <label className="form-wide">Optional referral URL<input name="referral_url" type="url" defaultValue={editingOpportunity?.referral_url||''} placeholder="https://official-platform.example/referral"/><small>Only use a genuine, authorised referral destination. When supplied, this is the destination used by the Apply button.</small></label>
 
       <div className="form-wide admin-placement-editor">
         <span className="mono">PUBLIC PLACEMENT CONTROLS</span>
