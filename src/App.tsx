@@ -1289,6 +1289,7 @@ function AuthPage() {
         });
         if(error)throw error;
         if(data.session&&data.user) {
+          void trackEvent('signup_completed','/auth/callback');
           const [profileResult,consentResult]=await Promise.all([
             supabase.from('profiles').select('id').eq('id',data.user.id).maybeSingle(),
             supabase.from('consent_records').select('consent_type').eq('user_id',data.user.id),
