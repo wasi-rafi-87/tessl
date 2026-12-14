@@ -164,12 +164,11 @@ function App() {
     const pages: Record<string, { title: string; description: string }> = {
       '/': { title: 'Opendora | AI work, made clearer', description: 'Discover AI-work opportunities with sources, eligibility and working conditions clearly set out.' },
       '/jobs': { title: 'Explore opportunities | Opendora', description: 'Search source-linked opportunities by country, work arrangement, skills, compensation and verification status.' },
-      '/fit': { title: 'Check your fit | Opendora', description: 'Complete a 10-question work profile and discover opportunities aligned with your location, skills and preferences.' },
       '/passport': { title: 'Eligibility passport | Opendora', description: 'Manage your private location, language, skills, experience and work preferences.' },
       '/saved': { title: 'Your workspace | Opendora', description: 'Manage saved opportunities, application stages, private notes and follow-up dates.' },
       '/explore': { title: 'Explore work categories | Opendora', description: 'Explore AI work categories, tasks and professional pathways.' },
-      '/intelligence': { title: 'Guides and insights | Opendora', description: 'Read practical guides for evaluating AI-work opportunities and preparing applications.' },
-      '/trust': { title: 'Trust and verification | Opendora', description: 'Understand Opendora’s source checks, eligibility evidence and opportunity verification process.' },
+      '/intelligence': { title: 'Opendora Intelligence | Your work profile and assessments', description: 'Build an opportunity profile and assess eligibility, skills, applications and payment readiness.' },
+
       '/contact': { title: 'Contact Opendora', description: 'Contact Opendora about support, partnerships and opportunity information.' },
       '/join': { title: 'Sign in or create an account | Opendora', description: 'Create your private Opendora workspace or sign in to manage your opportunities.' },
       '/reset-password': { title: 'Reset your password | Opendora', description: 'Securely update your Opendora account password.' },
@@ -231,7 +230,7 @@ function App() {
           </nav>
           <div className="menu-bottom">
             <div><span className="mono">YOUR ACCOUNT</span><Link to={user ? '/saved' : '/join'} onClick={() => setMenuOpen(false)}>{user ? 'Open your workspace' : 'Sign in / create an account'}</Link><Link to="/passport" onClick={() => setMenuOpen(false)}>Eligibility passport</Link></div>
-            <div><span className="mono">OPENDORA</span><Link to="/trust" onClick={() => setMenuOpen(false)}>Trust & verification</Link><Link to="/contact" onClick={() => setMenuOpen(false)}>Partner enquiries</Link><Link to="/privacy" onClick={() => setMenuOpen(false)}>Privacy</Link><Link to="/terms" onClick={() => setMenuOpen(false)}>Terms</Link></div>
+            <div><span className="mono">OPENDORA</span><Link to="/contact" onClick={() => setMenuOpen(false)}>Partner enquiries</Link><Link to="/privacy" onClick={() => setMenuOpen(false)}>Privacy</Link><Link to="/terms" onClick={() => setMenuOpen(false)}>Terms</Link></div>
             <div className="menu-note">Find the opportunity.<br />Check the conditions.<br /><em>Choose your next move.</em></div>
           </div>
         </div>
@@ -244,13 +243,14 @@ function App() {
           <Route path="/jobs/:slug" element={<OpportunityDetail />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/intelligence" element={<Intelligence />} />
-          <Route path="/intelligence/:slug" element={<ArticleDetail />} />
+          <Route path="/intelligence/opportunity-profile" element={<FitAssessment />} />
+          <Route path="/intelligence/:assessmentId" element={<AssessmentRunner />} />
+          <Route path="/assessments" element={<Navigate to="/intelligence" replace />} />
+          <Route path="/assessments/:assessmentId" element={<LegacyAssessmentRedirect />} />
           <Route path="/saved" element={<Saved />} />
           <Route path="/passport" element={<Passport />} />
-          <Route path="/fit" element={<FitAssessment />} />
-          <Route path="/assessments" element={<AssessmentHub />} />
-          <Route path="/assessments/:assessmentId" element={<AssessmentRunner />} />
-          <Route path="/trust" element={<Trust />} />
+          <Route path="/fit" element={<Navigate to="/intelligence/opportunity-profile" replace />} />
+          <Route path="/trust" element={<Navigate to="/jobs" replace />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/join" element={<AuthPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
@@ -268,13 +268,15 @@ function App() {
   );
 }
 
-function Kicker({ children }: { children: ReactNode }) {
-  return <div className="kicker mono"><i />{children}</div>;
-}
+function Kicker({ children: _children }: { children: ReactNode }) { return null; }
 
-function PageIntro({ eyebrow, title, copy }: { eyebrow: string; title: ReactNode; copy: string }) {
-  return <section className="page-intro"><Kicker>{eyebrow}</Kicker><h1>{title}</h1><p>{copy}</p></section>;
+function PageIntro({ eyebrow: _eyebrow, title, copy }: { eyebrow: string; title: ReactNode; copy: string }) {
+  return <section className="page-intro"><h1>{title}</h1><p>{copy}</p></section>;
 }
+function DoraMoment({ variant, title, copy }: { variant: string; title: string; copy: string }) {
+  return <aside className={'dora-moment dora-moment-' + variant}><div className="dora-moment-core" aria-hidden="true"><span/><i/><b/></div><div className="dora-moment-copy"><strong>Dora</strong><h3>{title}</h3><p>{copy}</p></div><Link to="/intelligence" aria-label="Open Opendora Intelligence"><ArrowUpRight size={17}/></Link></aside>;
+}
+function LegacyAssessmentRedirect() { const { assessmentId } = useParams(); return <Navigate to={assessmentId ? '/intelligence/' + assessmentId : '/intelligence'} replace />; }
 
 function Home() {
   const [heroPanelOpen, setHeroPanelOpen] = useState(false);
@@ -339,7 +341,7 @@ function Home() {
 
       <section className="section-pad intro-section" data-reveal>
         <div className="section-label mono">01 — THE IDEA</div>
-        <div className="intro-layout"><h2>AI work is growing.<br /><em>Clarity should too.</em></h2><div className="intro-right"><p className="lead">The AI economy is opening new routes to work. Finding credible projects, confirming country eligibility and understanding payment terms should not feel like guesswork.</p><p>Opendora brings discovery, useful intelligence and practical application tools into one considered experience. Every listing should have a source. Every condition should be visible. Unknown information stays unknown.</p><Link to="/trust" className="text-link">How Opendora verifies <ArrowUpRight size={15}/></Link></div></div>
+        <div className="intro-layout"><h2>AI work is growing.<br /><em>Clarity should too.</em></h2><div className="intro-right"><p className="lead">The AI economy is opening new routes to work. Finding credible projects, confirming country eligibility and understanding payment terms should not feel like guesswork.</p><p>Opendora brings discovery, useful intelligence and practical application tools into one considered experience. Every listing should have a source. Every condition should be visible. Unknown information stays unknown.</p></div></div>
       </section>
 
       <section className="section-pad service-section" id="how-it-works">
@@ -1429,7 +1431,7 @@ function NotFound() {
 
 function Footer() {
   const { user, signOut } = useAuth();
-  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span><span className="brand-word">OPENDORA</span></Link><p>A clearer way to navigate AI work. Discover opportunities with their sources, eligibility and terms in view.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL OPPORTUNITY</span></div><div className="footer-col"><span className="mono">OPENDORA</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link><Link to="/assessments">Assessments</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join Opendora</Link>}<Link to="/trust">Trust & verification</Link><Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} OPENDORA</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
+  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span><span className="brand-word">OPENDORA</span></Link><p>A clearer way to navigate AI work. Discover opportunities with their sources, eligibility and terms in view.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL OPPORTUNITY</span></div><div className="footer-col"><span className="mono">OPENDORA</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link><Link to="/assessments">Assessments</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join Opendora</Link>}<Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} OPENDORA</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
 }
 
 export default App;
