@@ -9,6 +9,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { useAuth } from './auth/AuthProvider';
+import { AuthCallback } from './auth/AuthCallback';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { getAuthRedirectUrl } from './auth/redirect';
 import DoraMascot from './DoraMascot';
