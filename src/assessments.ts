@@ -8,7 +8,7 @@ export type AssessmentOption = {
 export type AssessmentQuestion = {
   id: string;
   prompt: string;
-  context: string;
+  context: string;,
   options: AssessmentOption[];
 };
 
@@ -50,7 +50,7 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
       {
         id: 'country',
         prompt: 'A listing says “remote”, but your country is not named in its eligible-country list. What is your next step?',
-        context: 'Remote describes the work arrangement, not global eligibility. Use the provider’s own country terms or official support route to resolve the gap.'
+        context: 'Remote describes the work arrangement, not global eligibility. Use the provider’s own country terms or official support route to resolve the gap.',
         options: [
           { label: 'Check the provider’s official country policy or obtain confirmation through its support route.', detail: 'The original provider is the authority for eligibility.', score: 2 },
           { label: 'Compare recent contributor reports, then verify with the provider.', detail: 'Community reports can guide your question but are not final confirmation.', score: 1 },
@@ -93,7 +93,7 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
       {
         id: 'task',
         prompt: 'A task rubric says not to infer a label when a sample is unclear. What is the strongest response?',
-        context: 'This checks applied judgement: follow the rubric, preserve uncertainty and avoid inventing information to make an output look complete.'
+        context: 'This checks applied judgement: follow the rubric, preserve uncertainty and avoid inventing information to make an output look complete.',
         options: [
           { label: 'Use the rubric’s unclear/unknown convention and document the ambiguity.', detail: 'Preserves evidence and makes the output auditable.', score: 2 },
           { label: 'Pause the item and ask for clarification before submitting.', detail: 'Safe when the rubric does not explain how to handle ambiguity.', score: 1 },
@@ -136,7 +136,7 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
       {
         id: 'source',
         prompt: 'A job board repost is open, but the employer page gives no current intake status. What should happen before you submit?',
-        context: 'A repost can lag behind the employer. Confirm the live opening and correct application route at the original source.'
+        context: 'A repost can lag behind the employer. Confirm the live opening and correct application route at the original source.',
         options: [
           { label: 'Check the original employer page and confirm intake through its official channel.', detail: 'Uses the primary source before sharing personal information.', score: 2 },
           { label: 'Compare the repost date with the employer page and seek clarification.', detail: 'Useful triage, but the opening remains unconfirmed.', score: 1 },
@@ -179,7 +179,7 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
       {
         id: 'unit',
         prompt: 'A listing quotes a rate per hour of accepted audio. What must you clarify before estimating your earnings?',
-        context: 'A unit of accepted output is not the same as an hour of your elapsed work. Acceptance rules and unpaid rework can change the effective rate.'
+        context: 'A unit of accepted output is not the same as an hour of your elapsed work. Acceptance rules and unpaid rework can change the effective rate.',
         options: [
           { label: 'Confirm whether the amount is per accepted audio hour or time worked, plus review and rejection rules.', detail: 'Clarifies the unit and the conditions that determine payable output.', score: 2 },
           { label: 'Ask how the platform measures accepted output, but leave rework rules open.', detail: 'Clarifies part of the payment basis.', score: 1 },
