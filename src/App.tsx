@@ -662,7 +662,7 @@ function ArticleDetail() {
 }
 
 function Saved() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [savedItems, setSavedItems] = useState<any[]>([]);
   const [records, setRecords] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -693,7 +693,7 @@ function Saved() {
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="YOUR WORKSPACE / 04" title={<>Keep your next<br/><em>moves together.</em></>} copy="Sign in to save opportunities and manage your applications across devices."/><div className="workspace-gate"><LockKeyhole size={36}/><h2>Your Opendora workspace is private.</h2><p>Create an account to keep your saved roles, passport and application history together.</p><Link to="/join" className="button button-ink">Create your account <ArrowUpRight size={16}/></Link></div></div>;
   const stages = ['interested','preparing','applied','assessment','interview','accepted','rejected','closed'];
   const today = new Date(); today.setHours(0,0,0,0);
-  const deadlineItems = [...savedItems,...records]
+  const deadlineItems = (profile?.work_preferences?.notification_preferences as Record<string,unknown>|undefined)?.deadline_reminders===false ? [] : [...savedItems,...records]
     .map((entry)=>entry.opportunity)
     .filter((item,index,all)=>item?.deadline && all.findIndex((other)=>other?.id===item.id)===index)
     .map((item)=>({item,days:Math.ceil((new Date(item.deadline+'T00:00:00').getTime()-today.getTime())/86400000)}))
@@ -1226,7 +1226,7 @@ function AuthCallback() {
     } else {
       setStatus('No active session was created. Return to sign in after confirming your email. You can request a fresh confirmation link from the sign-up screen.');
     }
-  },[user,loading,navigate,queryError,hashError]);
+  },[user,loading,navigate,queryError,hashError,nextPath]);
 
   return <div className="page-wrap auth-callback-page">
     <PageIntro eyebrow="ACCOUNT / CONFIRMATION" title={<>One last<br/><em>step.</em></>} copy="Opendora is checking your secure account confirmation."/>
