@@ -297,6 +297,7 @@ function App() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/join" element={<AuthPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
@@ -1172,12 +1173,14 @@ function AuthCallback() {
   const [status,setStatus]=useState('Checking your confirmation link…');
   const queryError=new URLSearchParams(window.location.search).get('error_description');
   const hashError=new URLSearchParams(window.location.hash.replace(/^#/,'')).get('error_description');
+  const requestedNext=new URLSearchParams(window.location.search).get('next');
+  const nextPath=requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/saved';
 
   useEffect(() => {
     if (loading) return;
     if (user) {
-      setStatus('Your account is confirmed. Opening your private workspace…');
-      navigate('/saved',{replace:true});
+      setStatus('Your account is confirmed. Opening the requested secure page…');
+      navigate(nextPath,{replace:true});
       return;
     }
     if (queryError||hashError) {
@@ -1201,7 +1204,7 @@ function AuthCallback() {
 function AuthPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [mode,setMode]=useState<'signin'|'signup'>('signup');
+  const [mode,setMode]=useState<'signin'|'signup'|'reset'>('signup');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
   const [name,setName]=useState('');
@@ -1224,7 +1227,12 @@ function AuthPage() {
     }
     setBusy(true);
     try {
-      if(mode==='signup') {
+      if(mode==='reset') {
+        const redirectTo=new URL('/auth/callback?next=%2Freset-password',window.location.origin).toString();
+        const {error}=await supabase.auth.resetPasswordForEmail(normalizedEmail,{redirectTo});
+        if(error)throw error;
+        setMessage('If an account exists for this address, a password-reset link has been sent. Check your inbox and spam folder.');
+      } else if(mode==='signup') {
         const acceptedAt=new Date().toISOString();
         const {error,data}=await supabase.auth.signUp({
           email:normalizedEmail,
@@ -1241,21 +1249,19 @@ function AuthPage() {
           },
         });
         if(error)throw error;
-
         if(data.session&&data.user) {
           const [profileResult,consentResult]=await Promise.all([
             supabase.from('profiles').select('id').eq('id',data.user.id).maybeSingle(),
             supabase.from('consent_records').select('consent_type').eq('user_id',data.user.id),
           ]);
           if(profileResult.error||!profileResult.data||consentResult.error||(consentResult.data||[]).length<2) {
-            setMessage('Your account was created. The initial profile and consent records are being checked; open your workspace and contact support if your profile does not appear.');
+            setMessage('Your account was created. The initial profile and consent records are being checked; contact support if your profile does not appear.');
           } else {
             setMessage('Account created and your profile plus two consent receipts are stored securely.');
           }
           navigate('/saved',{replace:true});
           return;
         }
-
         setConfirmationEmail(normalizedEmail);
         setConfirmationPending(true);
         setMessage('Your sign-up request was received. Check your inbox and spam folder for a confirmation link. Once confirmed, return here and sign in. Your profile and consent records are created by the secure signup trigger.');
@@ -1297,22 +1303,59 @@ function AuthPage() {
       <div className="auth-benefits"><span><Check size={15}/> Your saved opportunities, across devices</span><span><Check size={15}/> A private eligibility passport</span><span><Check size={15}/> An application tracker you control</span></div>
     </div>
     <form className="auth-form" onSubmit={submit}>
-      <span className="mono">{mode==='signup'?'CREATE YOUR ACCOUNT':'WELCOME BACK'}</span>
-      <h2>{mode==='signup'?'Join Opendora.':'Sign in.'}</h2>
+      <span className="mono">{mode==='signup'?'CREATE YOUR ACCOUNT':mode==='reset'?'ACCOUNT RECOVERY':'WELCOME BACK'}</span>
+      <h2>{mode==='signup'?'Join Opendora.':mode==='reset'?'Reset your password.':'Sign in.'}</h2>
       {mode==='signup'&&<label>Your name<input autoComplete="name" required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label>}
       <label>Email address<input autoComplete="email" inputMode="email" required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
-      <label>Password<input autoComplete={mode==='signup'?'new-password':'current-password'} required type="password" minLength={10} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 10 characters"/></label>
+      {mode!=='reset'&&<label>Password<input autoComplete={mode==='signup'?'new-password':'current-password'} required type="password" minLength={10} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 10 characters"/></label>}
       {mode==='signup'&&<div className="consent-stack">
         <label><input type="checkbox" name="privacy_consent" required/> <span>I have read the <Link to="/privacy">Privacy Notice</Link> and consent to the use of my information to operate my Opendora account.</span></label>
         <label><input type="checkbox" name="terms_accepted" required/> <span>I agree to the <Link to="/terms">Terms of Use</Link>.</span></label>
         <p>Opendora's first version is intended for adults aged 18 or older. Do not submit national ID numbers, banking credentials or sensitive personal information.</p>
       </div>}
-      <button className="button button-ink" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':'Sign in'} <ArrowUpRight size={16}/></button>
+      <button className="button button-ink" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':mode==='reset'?'Send reset link':'Sign in'} <ArrowUpRight size={16}/></button>
       {message&&<p className="form-message" role="status" aria-live="polite">{message}</p>}
       {confirmationPending&&<button type="button" className="switch-auth" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}
-      <button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');setConfirmationPending(false);}}>{mode==='signup'?'Already have an account? Sign in':'New to Opendora? Create an account'}</button>
-      <p className="form-small">Account creation stores your profile and the accepted Privacy Notice and Terms versions. Email confirmation follows the active Supabase authentication settings. Use an email address you control and keep your password private.</p>
+      {mode==='signin'&&<button type="button" className="switch-auth" onClick={()=>{setMode('reset');setMessage('');}}>Forgot your password?</button>}
+      <button type="button" className="switch-auth" onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');setConfirmationPending(false);}}>{mode==='signup'?'Already have an account? Sign in':mode==='reset'?'Back to sign in':'New to Opendora? Create an account'}</button>
+      <p className="form-small">Account creation stores your profile and the accepted Privacy Notice and Terms versions. Use an email address you control and keep your password private.</p>
     </form>
+  </div>;
+}
+
+function ResetPassword() {
+  const { user, loading } = useAuth();
+  const [password,setPassword]=useState('');
+  const [confirm,setConfirm]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  const navigate=useNavigate();
+
+  async function submit(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if(!supabase||!user){setMessage('Open the most recent password-reset email to continue.');return;}
+    if(password.length<10){setMessage('Use at least 10 characters.');return;}
+    if(password!==confirm){setMessage('The passwords do not match.');return;}
+    setBusy(true);setMessage('');
+    try {
+      const {error}=await supabase.auth.updateUser({password});
+      if(error)throw error;
+      await supabase.auth.signOut({scope:'local'});
+      setMessage('Your password has been updated. Sign in with your new password.');
+      window.setTimeout(()=>navigate('/join',{replace:true}),900);
+    } catch(error) {
+      setMessage(error instanceof Error?error.message:'The password could not be updated. Request a new reset link and try again.');
+    } finally {setBusy(false);}
+  }
+
+  return <div className="page-wrap auth-callback-page">
+    <PageIntro eyebrow="ACCOUNT / RECOVERY" title={<>Choose a new<br/><em>password.</em></>} copy="Use a strong password you do not use on another website."/>
+    {loading?<div className="loading-line">Checking your secure recovery session…</div>:!user?<div className="workspace-gate"><LockKeyhole size={34}/><h2>Recovery link required.</h2><p>Request a new password-reset email and open the newest link on this device.</p><Link to="/join" className="button button-ink">Return to account access <ArrowUpRight size={16}/></Link></div>:<form className="auth-form reset-password-form" onSubmit={submit}>
+      <label>New password<input type="password" autoComplete="new-password" minLength={10} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 10 characters"/></label>
+      <label>Confirm new password<input type="password" autoComplete="new-password" minLength={10} required value={confirm} onChange={e=>setConfirm(e.target.value)} placeholder="Enter it again"/></label>
+      <button className="button button-ink" disabled={busy}>{busy?'Updating…':'Update password'} <Check size={15}/></button>
+      {message&&<p className="form-message" role="status" aria-live="polite">{message}</p>}
+    </form>}
   </div>;
 }
 
