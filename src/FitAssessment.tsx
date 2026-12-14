@@ -16,6 +16,7 @@ type FitAnswers = {
   domain: string;
   workType: string;
   availability: string;
+  skillEvidence: string;
 };
 type Opportunity = {
   id: string; slug: string; title: string; organisation: string; category: string; description?: string;
@@ -25,7 +26,7 @@ type Opportunity = {
 };
 const emptyAnswers: FitAnswers = {
   country: 'Bangladesh', ageEligible: '', language: 'Bengali', education: '',
-  experience: '', payout: '', profileType: '', domain: '', workType: '', availability: '',
+  experience: '', payout: '', profileType: '', domain: '', workType: '', availability: '', skillEvidence: '',
 };
 const questions: { key: keyof FitAnswers; group: string; title: string; note: string; options: string[] }[] = [
   { key: 'country', group: 'YOUR PROFILE', title: 'Where do you currently live and plan to work from?', note: 'Eligibility is location-specific. We use your current country, not your nationality.', options: ['Bangladesh','India','Pakistan','Nepal','Sri Lanka','United Arab Emirates','United Kingdom','United States','Canada','Other'] },
@@ -38,6 +39,7 @@ const questions: { key: keyof FitAnswers; group: string; title: string; note: st
   { key: 'domain', group: 'YOUR WORK STYLE', title: 'Where is your strongest domain knowledge?', note: 'Choose the area where your experience, education or demonstrated ability is strongest.', options: ['Language, writing & localisation','AI evaluation, data annotation & QA','Business, marketing, HR & operations','Finance, accounting & economics','Research, analytics & policy','Design, media & creative work','Engineering, IT & software','Science, healthcare & regulated fields','Law, compliance & governance','Education, training & tutoring','Other / still exploring'] },
   { key: 'workType', group: 'YOUR WORK STYLE', title: 'What kind of work would you most like to do?', note: 'This preference helps prioritise relevant opportunities, not exclude you from everything else.', options: ['AI training, evaluation & human feedback','Data annotation, transcription & language tasks','Research, analysis & fact-checking','Business operations, strategy & coordination','Creative, writing & content work','Specialist expert review','Open to several types'] },
   { key: 'availability', group: 'YOUR WORK STYLE', title: 'How much time can you realistically commit each week?', note: 'A realistic schedule is more useful than an ambitious one. You can update this later.', options: ['Under 5 hours','5–10 hours','10–20 hours','20–30 hours','30+ hours','Flexible / project-based'] },
+  { key: 'skillEvidence', group: 'YOUR WORK STYLE', title: 'Which skills or tools can you demonstrate today?', note: 'Short answer. Name up to three practical skills, tools or task types, then add one concise example of work you can do confidently. Avoid passwords, client details or confidential work.', options: [] },
 ];
 const categoryTerms: Record<string, string[]> = {
   'Language, writing & localisation': ['language','localisation','translation','transcription','bengali','writing'],
@@ -104,6 +106,8 @@ export function FitAssessment() {
       const eligible = answers.ageEligible === 'Yes' && (job.eligible_countries || []).some((name) => name.toLowerCase() === country);
       const category = [job.category, job.title, job.summary, job.description, ...(job.skills || [])].join(' ').toLowerCase();
       const domainMatch = terms.some((term) => category.includes(term));
+      const evidenceTerms = answers.skillEvidence.toLowerCase().split(/[,;]+/).map((term) => term.trim()).filter((term) => term.length > 2);
+      const skillEvidenceMatch = evidenceTerms.some((term) => category.includes(term));
       const preferenceMatch = answers.workType === 'Open to several types' || answers.workType === 'AI training, evaluation & human feedback'
         ? /ai|evaluation|annotation|data|language|training/i.test(category)
         : answers.workType === 'Data annotation, transcription & language tasks'
@@ -138,11 +142,11 @@ export function FitAssessment() {
         'Mobile money (bKash / Nagad)': ['bkash', 'nagad', 'mobile money'],
       };
       const requestedPayouts = payoutTerms[answers.payout] || [];
-      const payoutMatch = requestedPayouts.length === 0 || (job.payout_methods || []).some((method) =>
+      const payoutMatch = requestedPayouts.length === 0 || !(job.payout_methods || []).length || (job.payout_methods || []).some((method) =>
         requestedPayouts.some((term) => method.toLowerCase().includes(term)),
       );
-      return { job, eligible, domainMatch, preferenceMatch, profileMatch, availabilityMatch, payoutMatch, score: Number(eligible) * 4 + Number(domainMatch) * 2 + Number(preferenceMatch) + Number(profileMatch) + Number(availabilityMatch) + Number(payoutMatch) };
-    }).filter((entry) => entry.eligible && entry.payoutMatch).sort((a,b) => b.score-a.score).slice(0,5);
+      return { job, eligible, domainMatch, skillEvidenceMatch, preferenceMatch, profileMatch, availabilityMatch, payoutMatch, score: Number(eligible) * 4 + Number(domainMatch) * 2 + Number(skillEvidenceMatch) + Number(preferenceMatch) + Number(profileMatch) + Number(availabilityMatch) + Number(payoutMatch) };
+    }).filter((entry) => entry.eligible && entry.payoutMatch).sort((a,b) => b.score-a.score);
   }, [jobs, answers]);
 
   function choose(value: string) {
@@ -152,7 +156,7 @@ export function FitAssessment() {
   function next() {
     if (!answers[question.key]) return;
     if (step === questions.length - 1) {
-      void trackEvent('assessment_completed','/fit');
+      void trackEvent('assessment_completed','/intelligence/opportunity-profile');
       setComplete(true);
       localStorage.setItem(storageKey, JSON.stringify({ answers: { ...answers, [question.key]: answers[question.key] }, complete: true }));
     } else setStep((current) => current + 1);
@@ -198,24 +202,24 @@ export function FitAssessment() {
       <Link to="/" className="fit-back"><ArrowLeft size={15}/> OPENDORA HOME</Link>
       <span className="fit-kicker">OPENDORA / PERSONAL OPPORTUNITY MATCHING</span>
       <h1>Check how<br/><em>fit you are.</em></h1>
-      <p>Ten quick choices. A clearer picture of the work that fits your location, strengths and schedule.</p>
+      <p>A short guided profile. A clearer picture of the work that fits your location, strengths and schedule.</p>
       <div className="fit-dora" aria-live="polite"><span className="fit-dora-orb"><span>◈</span></span><div><strong>Dora says</strong><p>{complete ? 'Your profile is taking shape. Let’s find opportunities that fit.' : step < 6 ? 'First, a few details so I can avoid showing you work you cannot actually access.' : 'Now let’s find the kind of work where your strengths belong.'}</p></div><Sparkles size={18}/></div>
     </div>
 
     {!complete ? <section className="fit-card" aria-labelledby="fit-question">
-      <div className="fit-progress-head"><span>{question.group} · {String(step + 1).padStart(2,'0')} / 10</span><span>{progress}%</span></div>
+      <div className="fit-progress-head"><span>{question.group} · {String(step + 1).padStart(2,'0')} / {questions.length}</span><span>{progress}%</span></div>
       <div className="fit-progress"><span style={{width: progress + '%'}}/></div>
       <div className="fit-question-body"><span className="fit-question-index">QUESTION {String(step + 1).padStart(2,'0')}</span><h2 id="fit-question">{question.title}</h2><p>{question.note}</p>
-        <div className="fit-options">{question.options.map((option) => <button type="button" key={option} className={'fit-option ' + (answers[question.key] === option ? 'selected' : '')} onClick={() => choose(option)}><span>{option}</span>{answers[question.key] === option && <CheckCircle2 size={18}/>}</button>)}</div>
+        {question.key === 'skillEvidence' ? <textarea className="fit-short-answer" rows={4} value={answers.skillEvidence} onChange={(event) => setAnswers((current) => ({ ...current, skillEvidence: event.target.value }))} placeholder="Example: Bengali-English language review, spreadsheet analysis, structured research, and one example of work you can complete…"/> : <div className="fit-options">{question.options.map((option) => <button type="button" key={option} className={'fit-option ' + (answers[question.key] === option ? 'selected' : '')} onClick={() => choose(option)}><span>{option}</span>{answers[question.key] === option && <CheckCircle2 size={18}/>}</button>)}</div>}
       </div>
-      <div className="fit-actions"><button type="button" className="fit-ghost" onClick={back} disabled={step===0}><ArrowLeft size={15}/> Back</button><span>{10-step-1} left</span><button type="button" className="fit-next" onClick={next} disabled={!answers[question.key]}>{step===9 ? 'Reveal my matches' : 'Next'} <ArrowRight size={15}/></button></div>
+      <div className="fit-actions"><button type="button" className="fit-ghost" onClick={back} disabled={step===0}><ArrowLeft size={15}/> Back</button><span>{questions.length-step-1} left</span><button type="button" className="fit-next" onClick={next} disabled={!answers[question.key]}>{step===questions.length-1 ? 'Reveal my matches' : 'Next'} <ArrowRight size={15}/></button></div>
     </section> : <section className="fit-result">
       <div className="fit-complete-mark"><Check size={26}/></div><span className="fit-kicker">PROFILE COMPLETE · 10 / 10</span><h2>Your next move<br/><em>starts here.</em></h2><p className="fit-result-copy">We’ll prioritise opportunities that match your country, professional profile and preferred work. This is a relevance guide, not a hiring prediction.</p>
       <div className="fit-summary">{questions.map((item) => <div key={item.key}><span>{item.title}</span><strong>{answers[item.key]}</strong></div>)}</div>
-      <div className="fit-save-row">{user ? <button className="fit-next" type="button" onClick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save to my account'} <Check size={16}/></button> : <Link className="fit-next" to="/join">Sign in to save your profile <ArrowRight size={15}/></Link>}<button className="fit-ghost" type="button" onClick={editAnswers}><ArrowLeft size={15}/> Edit answers</button><button className="fit-ghost" type="button" onClick={restart}><RotateCcw size={15}/> Start over</button></div>
+      <div className="fit-save-row"><Link className="fit-next" to="/jobs?matched=true">Jobs for You <ArrowRight size={15}/></Link>{user ? <button className="fit-next" type="button" onClick={saveProfile} disabled={saving}>{saving ? 'Saving…' : 'Save to my account'} <Check size={16}/></button> : <Link className="fit-next" to="/join">Sign in to save your profile <ArrowRight size={15}/></Link>}<button className="fit-ghost" type="button" onClick={editAnswers}><ArrowLeft size={15}/> Edit answers</button><button className="fit-ghost" type="button" onClick={restart}><RotateCcw size={15}/> Start over</button></div>
       {message && <p className="fit-message" role="status">{message}</p>}
-      <div className="fit-matches"><div className="fit-matches-head"><span className="fit-kicker">YOUR MATCHED OPPORTUNITIES</span><Link to="/jobs">View all <ArrowRight size={14}/></Link></div>
-        {answers.ageEligible !== 'Yes' ? <p>We have not shown matched listings because the minimum-age requirement is not confirmed. Check each provider’s age rules before applying. You can update this answer by retaking the assessment.</p> : jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,preferenceMatch,profileMatch,availabilityMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · preferred work type' : ''}{profileMatch ? ' · professional profile fit' : ''}{availabilityMatch ? ' · schedule fits stated availability' : ' · check weekly time commitment'} · {job.payout_methods?.length ? job.payout_methods.join(', ') : 'Payout not confirmed'} · {job.verification_status === 'verified' ? 'Source verified' : 'Recheck intake and terms'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently satisfy your country and confirmed payout preference. Keep your profile saved and check again as the catalogue grows.</p>}
+      <div className="fit-matches"><div className="fit-matches-head"><span className="fit-kicker">YOUR MATCHED OPPORTUNITIES</span><Link to="/jobs?matched=true">Jobs for You <ArrowRight size={14}/></Link></div>
+        {answers.ageEligible !== 'Yes' ? <p>We have not shown matched listings because the minimum-age requirement is not confirmed. Check each provider’s age rules before applying. You can update this answer by retaking the assessment.</p> : jobsLoading ? <p>Finding opportunities for your profile…</p> : matches.length ? matches.map(({job,domainMatch,skillEvidenceMatch,preferenceMatch,profileMatch,availabilityMatch}) => <article className="fit-match" key={job.id}><div><span>{job.organisation} · {job.category}</span><h3>{job.title}</h3><p>{domainMatch ? 'Relevant to your domain' : 'Country-eligible'}{preferenceMatch ? ' · preferred work type' : ''}{profileMatch ? ' · professional profile fit' : ''}{skillEvidenceMatch ? ' · skills align with your example' : ''}{availabilityMatch ? ' · schedule fits stated availability' : ' · check weekly time commitment'} · {job.payout_methods?.length ? job.payout_methods.join(', ') : 'Payout not confirmed'}</p></div><Link to={'/jobs/' + job.slug} aria-label={'View ' + job.title}><ArrowRight size={17}/></Link></article>) : <p>No published listings currently satisfy your country and confirmed payout preference. Keep your profile saved and check again as the catalogue grows.</p>}
       </div>
     </section>}
   </div>;
