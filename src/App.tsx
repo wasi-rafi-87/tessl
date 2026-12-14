@@ -13,6 +13,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { getAuthRedirectUrl } from './auth/redirect';
 import DoraMascot from './DoraMascot';
 import { AssessmentHub, AssessmentRunner } from './Assessments';
+import { FitAssessment, SalaryConverter } from './FitAssessment';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -215,7 +216,7 @@ function App() {
           )}
         </div>
         <nav className="top-navigation" aria-label="Main navigation">
-          {[['Home', '/'], ['Opportunities', '/jobs'], ['Explore', '/explore'], ['Intelligence', '/intelligence']].map(([label, href]) => <Link key={href} to={href} className={location.pathname === href || (href !== '/' && location.pathname.startsWith(href)) ? 'active' : ''}>{label}</Link>)}
+          {[['Home', '/'], ['Opportunities', '/jobs'], ['Explore', '/explore'], ['Blogs', '/intelligence'], ['Check your fit', '/fit']].map(([label, href]) => <Link key={href} to={href} className={location.pathname === href || (href !== '/' && location.pathname.startsWith(href)) ? 'active' : ''}>{label}</Link>)}
         </nav>
         <div className="topbar-right">
           <span className="online-status" aria-hidden="true"><i /> SOURCE-FIRST INDEX</span>
@@ -234,7 +235,7 @@ function App() {
           <nav className="menu-primary">
             {[
               ['01', 'Home', '/'], ['02', 'Opportunities', '/jobs'], ['03', 'Explore', '/explore'],
-              ['04', 'Intelligence', '/intelligence'], ['05', 'Your workspace', '/saved'], ['06', 'Eligibility passport', '/passport'],
+              ['04', 'Blogs', '/intelligence'], ['05', 'Check your fit', '/fit'], ['06', 'Your workspace', '/saved'], ['07', 'Eligibility passport', '/passport'],
             ].map(([n, label, href]) => (
               <Link key={href} to={href} onClick={() => setMenuOpen(false)}><span>{n}</span>{label}<ArrowUpRight /></Link>
             ))}
@@ -257,6 +258,7 @@ function App() {
           <Route path="/intelligence/:slug" element={<ArticleDetail />} />
           <Route path="/saved" element={<Saved />} />
           <Route path="/passport" element={<Passport />} />
+          <Route path="/fit" element={<FitAssessment />} />
           <Route path="/assessments" element={<AssessmentHub />} />
           <Route path="/assessments/:assessmentId" element={<AssessmentRunner />} />
           <Route path="/trust" element={<Trust />} />
@@ -530,7 +532,8 @@ function OpportunityDetail() {
   }
   return <div className="detail-page">
     <div className="detail-topline"><Link to="/jobs"><ArrowLeft size={16}/> ALL OPPORTUNITIES</Link><span className="mono">OPPORTUNITY / {item.category.toUpperCase()}</span></div>
-    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{item.application_url && !preview ? <a className="button button-line" href={item.application_url} target="_blank" rel="noreferrer">Continue to original application <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
+    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{item.application_url && !preview ? <a className="button button-line" href={item.application_url} target="_blank" rel="noreferrer">Apply <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
+    {item.currency && (item.compensation_min !== null || item.compensation_max !== null) && <SalaryConverter amount={item.compensation_min ?? item.compensation_max ?? 0} currency={item.currency} />}
     {preview && <div className="preview-banner detail-preview"><span className="mono">ILLUSTRATIVE EXAMPLE</span><p>This is not a real vacancy. No employer or application route has been verified.</p></div>}
     <section className="detail-info section-pad"><div className="detail-info-heading"><Kicker>THE INFORMATION THAT MATTERS</Kicker><h2>Know before<br/><em>you commit.</em></h2></div><div className="detail-accordions">
       {[
