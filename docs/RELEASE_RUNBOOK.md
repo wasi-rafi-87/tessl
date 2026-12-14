@@ -17,6 +17,9 @@
 - Canonical domain: `https://opendora.vercel.app`
 - Last verified READY deployment: `dpl_3Ah66UiTweNwL5ax8s29j4wnyLDv`
 - Last verified production source commit: `3377b4bb55676fe84774e56d9817a0a23fea1563`
+- Latest verified source branch commit: `e7ef99117c2f54ecfc81bb4bcf3a0398128a3c2d`
+- Latest source CI run: `49392688588` (lint, tests, production build and static artifact export all passed)
+- Latest source is **not live**. Vercel rejected the production deployment with HTTP 402 `api-deployments-free-per-day`; the provider response requires waiting 24 hours. Keep the existing production deployment live until a new deployment is READY and aliased.
 
 The newer feature branch is not considered production until its deployment is independently verified as READY and the canonical domain points to it.
 
@@ -30,6 +33,13 @@ The newer feature branch is not considered production until its deployment is in
 6. Record the failed deployment ID, commit SHA and runtime/build error before attempting another release.
 
 Do not delete the failed deployment or its logs during incident review.
+
+## Current security and operational gates
+
+- Supabase RLS is enabled across the application tables. Table grants were tightened to least privilege; authenticated users can only update their own profile fields and the `read_at` field on their own notifications. Analytics writes are restricted to the Edge Function service role.
+- Active Edge Functions: `delete-account` (JWT required), `analytics-summary` (JWT required and checks the admin role), `track-event` (public endpoint with origin checks and per-network rate limit), and `submit-contact` (public endpoint with validation, honeypot and rate limit).
+- Supabase still reports **Leaked Password Protection Disabled**. Enable it in Supabase Authentication password-security settings before a public launch: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection. The available project-management connection cannot change this Auth setting.
+- The event and contact-rate-limit tables intentionally have RLS enabled with no user-facing policies; service-role Edge Functions are the only intended writers/readers.
 
 ## Database recovery
 
