@@ -638,7 +638,7 @@ function Saved() {
     setLoading(true);
     Promise.all([
       supabase.from('saved_opportunities').select('id,created_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').order('created_at',{ascending:false}),
-      supabase.from('applications').select('id,status,notes,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').order('updated_at',{ascending:false}),
+      supabase.from('applications').select('id,status,notes,applied_at,next_follow_up,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').order('updated_at',{ascending:false}),
     ]).then(([savedResult, applicationResult]) => {
       if (!active) return;
       setSavedItems(savedResult.data || []);
@@ -666,6 +666,14 @@ function Saved() {
     if (error) { setMessage('Could not remove this saved opportunity.'); return; }
     setSavedItems((all)=>all.filter((x)=>x.id!==id));
   }
+  async function updateApplicationDetails(id: string, field: 'notes'|'applied_at'|'next_follow_up', value: string) {
+    if (!supabase) return;
+    const payload = { [field]: value || null, updated_at: new Date().toISOString() };
+    const { error } = await supabase.from('applications').update(payload).eq('id', id);
+    if (error) { setMessage('Could not save your application details. Please retry.'); return; }
+    setRecords((all) => all.map((record) => record.id === id ? { ...record, ...payload } : record));
+    setMessage('Application details saved.');
+  }
   async function startTracking(opportunityId: string) {
     if (!supabase) return;
     const { error } = await supabase.from('applications').upsert(
@@ -673,7 +681,7 @@ function Saved() {
       {onConflict:'user_id,opportunity_id',ignoreDuplicates:true}
     );
     if (error) { setMessage('Could not add this opportunity to your tracker.'); return; }
-    const { data } = await supabase.from('applications').select('id,status,notes,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').eq('opportunity_id',opportunityId).maybeSingle();
+    const { data } = await supabase.from('applications').select('id,status,notes,applied_at,next_follow_up,updated_at,opportunity:opportunities(id,slug,title,organisation,category,summary,verification_status,arrangement,region)').eq('opportunity_id',opportunityId).maybeSingle();
     if (data) setRecords((all)=>[data,...all.filter(x=>x.id!==data.id)]);
     setTab('applications');
     setMessage('Opportunity added to your application tracker.');
@@ -683,7 +691,15 @@ function Saved() {
     <div className="workspace-stats"><div><span className="mono">SAVED ROLES</span><strong>{savedItems.length}</strong></div><div><span className="mono">TRACKED ROLES</span><strong>{records.length}</strong></div><div><span className="mono">IN PROGRESS</span><strong>{records.filter(x=>!['rejected','closed','accepted'].includes(x.status)).length}</strong></div></div>
     <div className="workspace-tabs"><button className={tab==='saved'?'active':''} onClick={()=>setTab('saved')}>Saved opportunities ({savedItems.length})</button><button className={tab==='applications'?'active':''} onClick={()=>setTab('applications')}>Application tracker ({records.length})</button></div>
     {message&&<div className="form-message">{message}</div>}
-    {loading?<div className="loading-line">Loading your workspace…</div>:tab==='saved'?(savedItems.length?savedItems.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.opportunity?.organisation||'Opportunity'}</span><h3>{x.opportunity?.title||'Saved opportunity'}</h3><small>{x.opportunity?.category} · {x.opportunity?.verification_status}</small></div><div className="tracker-actions"><Link to={'/jobs/'+x.opportunity?.slug} className="text-link">Open <ArrowUpRight size={14}/></Link><button className="clear-button" onClick={()=>removeSaved(x.id)}>Remove</button><button className="button button-line" onClick={()=>x.opportunity?.id&&startTracking(x.opportunity.id)}>Track application</button></div></div>):<EmptyState title="Your saved list is ready for its first opportunity." copy="Save a role from its detail page and it will stay here across devices." action="Browse opportunities" href="/jobs"/>):(records.length?records.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.opportunity?.organisation||'Opportunity'}</span><h3>{x.opportunity?.title||'Saved opportunity'}</h3><small>{x.opportunity?.category}</small></div><select aria-label={'Application status for '+(x.opportunity?.title||'opportunity')} value={x.status} onChange={(e)=>changeStatus(x.id,e.target.value)}>{stages.map(s=><option key={s} value={s}>{s.replace('_',' ')}</option>)}</select></div>):<EmptyState title="Your tracker is waiting for its first application." copy="Add a saved opportunity to your tracker and keep its progress here." action="Browse opportunities" href="/jobs"/>)}
+    {loading?<div className="loading-line">Loading your workspace…</div>:tab==='saved'?(savedItems.length?savedItems.map(x=><div className="tracker-row" key={x.id}><div><span className="mono">{x.opportunity?.organisation||'Opportunity'}</span><h3>{x.opportunity?.title||'Saved opportunity'}</h3><small>{x.opportunity?.category} · {x.opportunity?.verification_status}</small></div><div className="tracker-actions"><Link to={'/jobs/'+x.opportunity?.slug} className="text-link">Open <ArrowUpRight size={14}/></Link><button className="clear-button" onClick={()=>removeSaved(x.id)}>Remove</button><button className="button button-line" onClick={()=>x.opportunity?.id&&startTracking(x.opportunity.id)}>Track application</button></div></div>):<EmptyState title="Your saved list is ready for its first opportunity." copy="Save a role from its detail page and it will stay here across devices." action="Browse opportunities" href="/jobs"/>):(records.length?records.map(x=><div className="tracker-row tracker-application-row" key={x.id}>
+      <div><span className="mono">{x.opportunity?.organisation||'Opportunity'}</span><h3>{x.opportunity?.title||'Saved opportunity'}</h3><small>{x.opportunity?.category}</small></div>
+      <div className="tracker-detail-fields">
+        <label>Status<select aria-label={'Application status for '+(x.opportunity?.title||'opportunity')} value={x.status} onChange={(e)=>changeStatus(x.id,e.target.value)}>{stages.map(s=><option key={s} value={s}>{s.replace('_',' ')}</option>)}</select></label>
+        <label>Applied date<input type="date" aria-label="Application date" value={x.applied_at ? String(x.applied_at).slice(0,10) : ''} onChange={(e)=>updateApplicationDetails(x.id,'applied_at',e.target.value)}/></label>
+        <label>Next follow-up<input type="date" aria-label="Next follow-up date" value={x.next_follow_up || ''} onChange={(e)=>updateApplicationDetails(x.id,'next_follow_up',e.target.value)}/></label>
+        <label className="tracker-notes">Private notes<textarea maxLength={5000} defaultValue={x.notes||''} placeholder="Add a private note about this application…" onBlur={(e)=>updateApplicationDetails(x.id,'notes',e.target.value)}/></label>
+      </div>
+    </div>):<EmptyState title="Your tracker is waiting for its first application." copy="Add a saved opportunity to your tracker and keep its progress here." action="Browse opportunities" href="/jobs"/>)}
   </div>;
 }
 
