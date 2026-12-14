@@ -1398,7 +1398,6 @@ function ResetPassword() {
 }
 
 function Contact() {
-  const { user } = useAuth();
   const [status,setStatus]=useState('');
   const [busy,setBusy]=useState(false);
   const [inquiryType,setInquiryType]=useState('partnership');
