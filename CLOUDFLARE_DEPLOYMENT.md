@@ -6,7 +6,7 @@ Opendora is a Vite/React single-page application. It deploys as Cloudflare Worke
 
 1. Sign in to Cloudflare and open **Workers & Pages**.
 2. Enable the account's `workers.dev` subdomain if Cloudflare asks for one.
-3. Open **Manage Account > Account API Tokens** and create a scoped API token with **Workers Scripts: Edit** and **Account Settings: Read** for this Cloudflare account. Do not use the Global API Key.
+3. Open **Manage Account > Account API Tokens** and create an API token using Cloudflare's **Edit Cloudflare Workers** template, scoped to this Cloudflare account. Cloudflare documents this as the recommended Wrangler CI token. Do not use the Global API Key.
 4. Copy the Cloudflare **Account ID** from the account overview.
 5. In GitHub, open **wasi-rafi-87/tessl > Settings > Secrets and variables > Actions**. Add these repository secrets:
    - `CLOUDFLARE_API_TOKEN`
