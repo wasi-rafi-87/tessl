@@ -44,3 +44,21 @@ Keep the production Site URL set to the production hostname. This is required fo
 - Worker static asset requests are free under Cloudflare's Workers pricing. The Free Workers plan has a 100,000-request-per-day limit for Worker invocations, plus a 10 ms CPU limit for executed Worker code. Static asset requests do not consume that Worker invocation quota. Review current limits before adding server-side Worker routes.
 - The free tier does not provide the same uptime/support commitments as a paid business plan. Do not treat it as an SLA-backed, business-critical hosting commitment.
 - Add a custom domain after the account is connected and the domain is available. Update the Supabase Auth redirect allow-list and the CORS allow-list in Supabase Edge Functions when the final domain is selected.
+
+## Current launch dependencies observed in the connected Supabase project
+
+The linked project `opendora-prod` is currently on the Supabase Free organization plan. The database and four Edge Functions are active, but the Free project can be paused after a week of low activity. Supabase pricing currently positions Free for passion projects and simple websites. For a user-facing service that people must be able to rely on, move the organization to an appropriate paid production plan and enable the included backup/retention features.
+
+Supabase Auth's default email sender is not production-ready: it only sends to team-member addresses and is limited to two emails per hour. Configure a custom SMTP provider (for example Resend, Postmark, AWS SES, SendGrid or Brevo), verify the sending domain with SPF/DKIM/DMARC, keep email confirmations enabled, and test signup confirmation and password recovery before inviting users.
+
+Enable leaked-password protection in Supabase Auth password security settings. The current security advisor reported this control as disabled.
+
+Before public release, configure the exact Cloudflare `workers.dev` production and preview hostnames in Supabase Authentication > URL Configuration. Set the production hostname as the Site URL. The four production Edge Functions have already been updated to accept the Opendora `workers.dev` hostnames, while retaining the prior Vercel origin for rollback.
+
+## Current verified state (2026-12-15)
+
+- GitHub Actions dependency installation, TypeScript lint, automated tests and the Vite production build succeeded on the staging branch.
+- The deployment job then stopped at the credential preflight because `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not configured as repository Actions secrets.
+- Therefore, no Cloudflare Worker deployment or hostname has been created yet. Do not treat the hostname examples above as live URLs.
+- Supabase production project: `ndsbjkxwybknujhnnwxw`; current project status is `ACTIVE_HEALTHY`; organization plan is Free.
+- The app currently has six published opportunity records. Three are marked `needs_recheck`; the other three are marked `verified`. Recheck source pages and country eligibility before promoting the public launch. A talent-pool record is not an active vacancy and must remain described as a talent pool.
