@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BriefcaseBusiness,
   Check, ChevronDown, Compass, ExternalLink, Filter, Layers3, LockKeyhole, LogOut,
-  Search, ShieldCheck,
+  Search,
 } from 'lucide-react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { gsap } from 'gsap';
@@ -116,12 +116,7 @@ const categories = [
   { name: 'Remote AI work', number: '06', descriptor: 'Remote-first projects with clear country conditions', icon: '↗' },
 ];
 
-const editorial = [
-  { slug: 'understand-ai-work', category: 'START HERE', title: 'AI work is not one kind of job.', excerpt: 'Understand employment, contracting, task marketplaces and project queues before applying.', body: 'AI work spans employment, contracting, project-based work and task marketplaces. Each has different eligibility, screening, payment and availability conditions.\n\nStart with the original source. Identify the organisation, work arrangement, eligible countries, assessment process, compensation unit and payout conditions. Treat missing terms as questions, not assumptions.' },
-  { slug: 'read-the-terms', category: 'INCOME & CONDITIONS', title: 'Read the terms behind the rate.', excerpt: 'Currency, payout unit, rejected work and payment thresholds change the real value of an opportunity.', body: 'A headline hourly rate is only one part of compensation. Confirm currency, payment unit, minimum payout, payment schedule, platform fees, taxes and dispute process.\n\nFor project work, establish whether the rate is per hour, task, accepted item or milestone. Ask how rejected work is handled and whether review time is paid.' },
-  { slug: 'assessments', category: 'ASSESSMENTS', title: 'A screening task is still work.', excerpt: 'Time limits, rubrics, sample tasks and confidentiality deserve attention before you begin.', body: 'An assessment can test instruction following, language judgement, factual review, reasoning or domain knowledge. Read the rubric carefully and identify the requested output before beginning.\n\nCheck how long the task should take, whether it is paid, what resources are permitted and whether it contains confidential material.' },
-  { slug: 'live-vacancy-or-talent-pool', category: 'ELIGIBILITY & TRUST', title: 'A talent pool is not a job offer.', excerpt: 'Learn the difference between an active vacancy, a contributor network and a project that may open later.', body: 'A company may invite people to join a contributor network without offering an active project. Registration can put your profile in a talent database, but it does not guarantee tasks, hours, selection or payment. Opendora labels these opportunities separately so that a talent pool is not mistaken for a live vacancy.\n\nBefore you apply, check the original source for the exact country list, work arrangement, project status and any required screening. If the page says that project details and compensation are shared only after matching, treat the rate and workload as unknown. Do not fill those gaps with estimates.\n\nFor an active vacancy, look for a named role or project, an application route, current eligibility and clear next steps. For a talent network, look for explicit wording that registration is only an expression of interest. Both can be useful, but they are not interchangeable.\n\nNever pay someone to secure an AI-work placement. Keep the employer or platform link, confirm the terms before accepting work, and save a copy of the scope and payment unit. Opendora does not guarantee hiring, task volume or earnings.' },
-];
+
 
 function useReveal(pathname: string) {
   useEffect(() => {
@@ -153,26 +148,22 @@ function App() {
   useReveal(location.pathname);
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [assessmentMenuOpen, setAssessmentMenuOpen] = useState(false);
-  const assessmentMenuRef = useRef<HTMLDivElement>(null);
   const [clock, setClock] = useState('');
   useEffect(() => {
     window.scrollTo(0, 0);
     void trackEvent('page_view', location.pathname);
     if (location.pathname.startsWith('/jobs/')) void trackEvent('opportunity_view', location.pathname);
     setMenuOpen(false);
-    setAssessmentMenuOpen(false);
   }, [location.pathname]);
   useEffect(() => {
     const pages: Record<string, { title: string; description: string }> = {
       '/': { title: 'Opendora | AI work, made clearer', description: 'Discover AI-work opportunities with sources, eligibility and working conditions clearly set out.' },
       '/jobs': { title: 'Explore opportunities | Opendora', description: 'Search source-linked opportunities by country, work arrangement, skills, compensation and verification status.' },
-      '/fit': { title: 'Check your fit | Opendora', description: 'Complete a 10-question work profile and discover opportunities aligned with your location, skills and preferences.' },
       '/passport': { title: 'Eligibility passport | Opendora', description: 'Manage your private location, language, skills, experience and work preferences.' },
       '/saved': { title: 'Your workspace | Opendora', description: 'Manage saved opportunities, application stages, private notes and follow-up dates.' },
       '/explore': { title: 'Explore work categories | Opendora', description: 'Explore AI work categories, tasks and professional pathways.' },
-      '/intelligence': { title: 'Guides and insights | Opendora', description: 'Read practical guides for evaluating AI-work opportunities and preparing applications.' },
-      '/trust': { title: 'Trust and verification | Opendora', description: 'Understand Opendora’s source checks, eligibility evidence and opportunity verification process.' },
+      '/intelligence': { title: 'Opendora Intelligence | Your work profile and assessments', description: 'Build an opportunity profile and assess eligibility, skills, applications and payment readiness.' },
+
       '/contact': { title: 'Contact Opendora', description: 'Contact Opendora about support, partnerships and opportunity information.' },
       '/join': { title: 'Sign in or create an account | Opendora', description: 'Create your private Opendora workspace or sign in to manage your opportunities.' },
       '/reset-password': { title: 'Reset your password | Opendora', description: 'Securely update your Opendora account password.' },
@@ -197,23 +188,6 @@ function App() {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!assessmentMenuOpen) return;
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      if (event.target instanceof Node && !assessmentMenuRef.current?.contains(event.target)) {
-        setAssessmentMenuOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAssessmentMenuOpen(false);
-    };
-    document.addEventListener('pointerdown', closeOnOutsidePress);
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsidePress);
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [assessmentMenuOpen]);
-  useEffect(() => {
     const update = () => setClock(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date()) + ' · DHAKA UTC+6');
     update();
     const id = window.setInterval(update, 1000);
@@ -223,43 +197,16 @@ function App() {
   return (
     <div className="site-shell">
       <header className="topbar">
-        <div className="brand-assessment-wrap" ref={assessmentMenuRef}>
-          <button
-            type="button"
-            className="brand brand-assessment-trigger"
-            aria-label="Open Opendora assessment options"
-            aria-expanded={assessmentMenuOpen}
-            aria-controls="opendora-assessment-menu"
-            onClick={() => setAssessmentMenuOpen((open) => !open)}
-          >
-            <span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="" /></span>
-            <span className="brand-word">OPENDORA</span>
-            <span className="brand-divider" />
-            <span className="brand-current">AI WORK INTELLIGENCE</span>
-            <ChevronDown size={13} className={assessmentMenuOpen ? 'brand-menu-chevron is-open' : 'brand-menu-chevron'} />
-          </button>
-          {assessmentMenuOpen && (
-            <nav className="brand-assessment-menu" id="opendora-assessment-menu" aria-label="Opendora assessment options">
-              <span className="brand-assessment-menu-kicker">ASSESSMENT STUDIO / 04 QUICK CHECKS</span>
-              <Link to="/assessments" onClick={() => setAssessmentMenuOpen(false)} className="brand-assessment-menu-all">
-                View all assessments <ArrowUpRight size={14} />
-              </Link>
-              <Link to="/assessments/eligibility" onClick={() => setAssessmentMenuOpen(false)}>01 <span>Eligibility check</span><ArrowUpRight size={13} /></Link>
-              <Link to="/assessments/skills" onClick={() => setAssessmentMenuOpen(false)}>02 <span>Skills readiness</span><ArrowUpRight size={13} /></Link>
-              <Link to="/assessments/application" onClick={() => setAssessmentMenuOpen(false)}>03 <span>Application readiness</span><ArrowUpRight size={13} /></Link>
-              <Link to="/assessments/payment" onClick={() => setAssessmentMenuOpen(false)}>04 <span>Payment readiness</span><ArrowUpRight size={13} /></Link>
-            </nav>
-          )}
-        </div>
+        <Link className="brand brand-home" to="/" aria-label="Opendora home"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="" /></span></Link>
         <nav className="top-navigation" aria-label="Main navigation">
-          {[['Home', '/'], ['Opportunities', '/jobs'], ['Explore', '/explore'], ['Blogs', '/intelligence'], ['Check your fit', '/fit']].map(([label, href]) => <Link key={href} to={href} className={location.pathname === href || (href !== '/' && location.pathname.startsWith(href)) ? 'active' : ''}>{label}</Link>)}
+          {[['Home', '/'], ['Opportunities', '/jobs'], ['Explore', '/explore'], ['Intelligence', '/intelligence']].map(([label, href]) => <Link key={href} to={href} className={location.pathname === href || (href !== '/' && location.pathname.startsWith(href)) ? 'active' : ''}>{label}</Link>)}
         </nav>
         <div className="topbar-right">
           <span className="online-status" aria-hidden="true"><i /> SOURCE-FIRST INDEX</span>
           <span className="utc-clock">{clock}</span>
           <Link className="topbar-cta" to="/jobs">Explore <ArrowUpRight size={15} /></Link>
           <button className={'menu-trigger ' + (menuOpen ? 'is-open' : '')} onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>
-            <span>{menuOpen ? 'CLOSE' : 'MENU'}</span><i /><i />
+            <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span><i /><i />
           </button>
         </div>
       </header>
@@ -271,14 +218,14 @@ function App() {
           <nav className="menu-primary">
             {[
               ['01', 'Home', '/'], ['02', 'Opportunities', '/jobs'], ['03', 'Explore', '/explore'],
-              ['04', 'Blogs', '/intelligence'], ['05', 'Check your fit', '/fit'], ['06', 'Your workspace', '/saved'], ['07', 'Eligibility passport', '/passport'],
+              ['04', 'Intelligence', '/intelligence'], ['05', 'Your workspace', '/saved'], ['06', 'Eligibility passport', '/passport'],
             ].map(([n, label, href]) => (
               <Link key={href} to={href} onClick={() => setMenuOpen(false)}><span>{n}</span>{label}<ArrowUpRight /></Link>
             ))}
           </nav>
           <div className="menu-bottom">
             <div><span className="mono">YOUR ACCOUNT</span><Link to={user ? '/saved' : '/join'} onClick={() => setMenuOpen(false)}>{user ? 'Open your workspace' : 'Sign in / create an account'}</Link><Link to="/passport" onClick={() => setMenuOpen(false)}>Eligibility passport</Link></div>
-            <div><span className="mono">OPENDORA</span><Link to="/trust" onClick={() => setMenuOpen(false)}>Trust & verification</Link><Link to="/contact" onClick={() => setMenuOpen(false)}>Partner enquiries</Link><Link to="/privacy" onClick={() => setMenuOpen(false)}>Privacy</Link><Link to="/terms" onClick={() => setMenuOpen(false)}>Terms</Link></div>
+            <div><span className="mono">OPENDORA</span><Link to="/contact" onClick={() => setMenuOpen(false)}>Partner enquiries</Link><Link to="/privacy" onClick={() => setMenuOpen(false)}>Privacy</Link><Link to="/terms" onClick={() => setMenuOpen(false)}>Terms</Link></div>
             <div className="menu-note">Find the opportunity.<br />Check the conditions.<br /><em>Choose your next move.</em></div>
           </div>
         </div>
@@ -291,13 +238,14 @@ function App() {
           <Route path="/jobs/:slug" element={<OpportunityDetail />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/intelligence" element={<Intelligence />} />
-          <Route path="/intelligence/:slug" element={<ArticleDetail />} />
+          <Route path="/intelligence/opportunity-profile" element={<FitAssessment />} />
+          <Route path="/intelligence/:assessmentId" element={<AssessmentRunner />} />
+          <Route path="/assessments" element={<Navigate to="/intelligence" replace />} />
+          <Route path="/assessments/:assessmentId" element={<LegacyAssessmentRedirect />} />
           <Route path="/saved" element={<Saved />} />
           <Route path="/passport" element={<Passport />} />
-          <Route path="/fit" element={<FitAssessment />} />
-          <Route path="/assessments" element={<AssessmentHub />} />
-          <Route path="/assessments/:assessmentId" element={<AssessmentRunner />} />
-          <Route path="/trust" element={<Trust />} />
+          <Route path="/fit" element={<Navigate to="/intelligence/opportunity-profile" replace />} />
+          <Route path="/trust" element={<Navigate to="/jobs" replace />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/join" element={<AuthPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
@@ -315,13 +263,15 @@ function App() {
   );
 }
 
-function Kicker({ children }: { children: ReactNode }) {
-  return <div className="kicker mono"><i />{children}</div>;
-}
+function Kicker({ children: _children }: { children: ReactNode }) { return null; }
 
-function PageIntro({ eyebrow, title, copy }: { eyebrow: string; title: ReactNode; copy: string }) {
-  return <section className="page-intro"><Kicker>{eyebrow}</Kicker><h1>{title}</h1><p>{copy}</p></section>;
+function PageIntro({ eyebrow: _eyebrow, title, copy }: { eyebrow: string; title: ReactNode; copy: string }) {
+  return <section className="page-intro"><h1>{title}</h1><p>{copy}</p></section>;
 }
+function DoraMoment({ variant, title, copy }: { variant: string; title: string; copy: string }) {
+  return <aside className={'dora-moment dora-moment-' + variant}><div className="dora-moment-core" aria-hidden="true"><span/><i/><b/></div><div className="dora-moment-copy"><strong>Dora</strong><h3>{title}</h3><p>{copy}</p></div><Link to="/intelligence" aria-label="Open Opendora Intelligence"><ArrowUpRight size={17}/></Link></aside>;
+}
+function LegacyAssessmentRedirect() { const { assessmentId } = useParams(); return <Navigate to={assessmentId ? '/intelligence/' + assessmentId : '/intelligence'} replace />; }
 
 function Home() {
   const [heroPanelOpen, setHeroPanelOpen] = useState(false);
@@ -357,13 +307,13 @@ function Home() {
         <h1 className="hero-title"><span>AI work,</span><span className="hero-title-offset">made <em>clearer.</em></span></h1>
         <div className="hero-bottom">
           <div className="hero-copy">
-            <p>Find AI-work opportunities. Check eligibility, understand the terms and know how payment works before you invest your time.</p>
-            <div className="hero-actions"><Link to="/jobs" className="button button-ink">Explore <ArrowUpRight size={17} /></Link><Link to="/intelligence" className="button button-line">Read the intelligence <ArrowRight size={16} /></Link></div>
+            <p>Find AI-work opportunities. Check eligibility, understand the terms and know how payment works before you invest your time.</p><DoraMoment variant="hero" title="Start with what matters" copy="Your country, skills and schedule shape which opportunities are realistic."/>
+            <div className="hero-actions"><Link to="/jobs" className="button button-ink">Explore <ArrowUpRight size={17} /></Link><Link to="/intelligence" className="button button-line">Open Intelligence <ArrowRight size={16} /></Link></div>
           </div>
           <div className={'hero-art ' + (heroPanelOpen ? 'hero-art-open' : '')} aria-label="Opendora interactive opportunity compass">
             <div className="hero-art-stage" aria-hidden="true">
               <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><div className="art-orbit orbit-three" />
-              <div className="art-logo-core"><img src="/brand/upscaled_max_4x.png" alt="" /></div>
+              <div className="art-logo-core" aria-label="The Opendora mark, rendered as an animated 3D block"><div className="art-logo-solid" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <img key={index} className="art-logo-side" src="/brand/upscaled_max_4x.png" alt="" style={{ transform: `translateZ(${-index * 1.8}px)` }} />)}<img className="art-logo-face" src="/brand/upscaled_max_4x.png" alt="" /><img className="art-logo-back" src="/brand/upscaled_max_4x.png" alt="" /></div></div>
               <span className="art-cross cross-one">+</span><span className="art-cross cross-two">+</span>
               <span className="art-coordinate mono">23°48' N<br />90°24' E</span>
               <span className="art-caption mono">FIND YOUR SIGNAL</span>
@@ -375,7 +325,7 @@ function Home() {
               <p>Choose a route. Opendora will keep the source, eligibility and conditions in view.</p>
               <Link to="/jobs" onClick={() => setHeroPanelOpen(false)}>Find opportunities <ArrowUpRight size={17}/></Link>
               <Link to="/explore" onClick={() => setHeroPanelOpen(false)}>Explore types of AI work <ArrowUpRight size={17}/></Link>
-              <Link to="/intelligence" onClick={() => setHeroPanelOpen(false)}>Understand the terms <ArrowUpRight size={17}/></Link>
+              <Link to="/intelligence" onClick={() => setHeroPanelOpen(false)}>Build your work profile <ArrowUpRight size={17}/></Link>
             </div>
           </div>
         </div>
@@ -386,7 +336,7 @@ function Home() {
 
       <section className="section-pad intro-section" data-reveal>
         <div className="section-label mono">01 — THE IDEA</div>
-        <div className="intro-layout"><h2>AI work is growing.<br /><em>Clarity should too.</em></h2><div className="intro-right"><p className="lead">The AI economy is opening new routes to work. Finding credible projects, confirming country eligibility and understanding payment terms should not feel like guesswork.</p><p>Opendora brings discovery, useful intelligence and practical application tools into one considered experience. Every listing should have a source. Every condition should be visible. Unknown information stays unknown.</p><Link to="/trust" className="text-link">How Opendora verifies <ArrowUpRight size={15}/></Link></div></div>
+        <div className="intro-layout"><h2>AI work is growing.<br /><em>Clarity should too.</em></h2><div className="intro-right"><p className="lead">The AI economy is opening new routes to work. Finding credible projects, confirming country eligibility and understanding payment terms should not feel like guesswork.</p><p>Opendora brings discovery, useful intelligence and practical application tools into one considered experience. Every listing should have a source. Every condition should be visible. Unknown information stays unknown.</p></div></div>
       </section>
 
       <section className="section-pad service-section" id="how-it-works">
@@ -420,32 +370,19 @@ function Home() {
         {loading ? <div className="loading-line">Loading the published catalogue…</div> : loadError ? <div className="empty-state"><h2>The index is temporarily unavailable.</h2><p>Your request was not confirmed. Refresh the page to retry the live catalogue.</p></div> : opportunities.length ? <div className="opportunity-grid">{opportunities.map((item) => <OpportunityCard key={item.id} item={item} />)}</div> : <EmptyState title="The first published opportunities are being prepared." copy="The catalogue will show records only after they are added to the live index and meet the publication checks." action="Explore the work categories" href="/explore" />}
       </section>
 
-      <section className="section-pad trust-band" data-reveal>
-        <div className="trust-band-left"><Kicker>05 — TRUST IS A PROCESS</Kicker><h2>Source first.<br /><em>Always.</em></h2></div>
-        <div className="trust-band-right"><p>We never invent pay details, infer country eligibility or treat “remote” as “worldwide”. Missing information is clearly identified, not quietly filled with assumptions.</p><Link to="/trust" className="button button-paper">How verification works <ArrowUpRight size={16}/></Link></div>
-        <div className="trust-stamp"><ShieldCheck size={43}/><span className="mono">NO GUARANTEES.<br/>NO GUESSWORK.</span></div>
-      </section>
-
-      <section className="section-pad editorial-section">
-        <div className="section-head" data-reveal><div><Kicker>06 — OPENDORA INTELLIGENCE</Kicker><h2>Understand the<br /><em>fine print.</em></h2></div><Link to="/intelligence" className="text-link">Browse all briefings <ArrowUpRight size={15}/></Link></div>
-        <div className="editorial-grid">{editorial.slice(0, 2).map((a, i) => <Link to={'/intelligence/' + a.slug} className={'editorial-card editorial-card-' + i} key={a.slug} data-reveal><span className="mono">{a.category} · 0{i + 1}</span><h3>{a.title}</h3><p>{a.excerpt}</p><b>READ BRIEFING <ArrowUpRight size={15}/></b></Link>)}</div>
-      </section>
-
       <section className="closing-cta section-pad" data-reveal><Kicker>07 — YOUR NEXT MOVE</Kicker><h2>Find the work.<br /><em>Know the terms.</em></h2><div className="closing-bottom"><p>Start with the work. Stay for the clarity.</p><Link to="/jobs" className="button button-ink">Explore Opendora <ArrowUpRight size={16}/></Link></div></section>
     </>
   );
 }
 
-function Verification({ status }: { status: Opportunity['verification_status'] }) {
-  const label = status === 'verified' ? 'Verified' : status === 'needs_recheck' ? 'Needs rechecking' : 'Unconfirmed';
-  return <span className={'verification verification-' + status}><i />{label}</span>;
-}
-
-function OpportunityCard({ item }: { item: Opportunity }) {
+function OpportunityCard({ item, matched = false }: { item: Opportunity; matched?: boolean }) {
   const preview = false;
+  const pay = item.compensation_min !== null && item.compensation_min !== undefined
+    ? (item.currency || '') + ' ' + item.compensation_min + (item.compensation_max && item.compensation_max !== item.compensation_min ? '–' + item.compensation_max : '')
+    : 'Rate not stated';
   return <article className="opportunity-card" data-reveal>
-    <div className="opportunity-card-top"><span className="mono">{item.category}</span><div className="opportunity-card-badges">{item.is_featured&&<span className="mono opportunity-featured-label">FEATURED</span>}<Verification status={item.verification_status}/></div></div>
-    <div className="opportunity-card-main"><span className="mono card-org">{item.organisation}</span><Link to={'/jobs/' + item.slug} className="opportunity-title">{item.title}</Link><p>{item.summary}</p></div>
+    <div className="opportunity-card-top"><span className="mono">{item.category}</span><div className="opportunity-card-badges">{matched && <span className="matched-for-you">Matched for You</span>}{item.is_featured && <span className="mono opportunity-featured-label">FEATURED</span>}</div></div>
+    <div className="opportunity-card-main"><span className="mono card-org">{item.organisation}</span><Link to={'/jobs/' + item.slug} className="opportunity-title">{item.title}</Link><p>{item.summary}</p><div className="opportunity-pay"><strong>{pay}</strong><span>{item.payment_unit || 'Payment frequency not stated'}</span></div></div>
     <div className="opportunity-card-bottom"><span>{item.work_type}</span><span>{item.arrangement}</span><span>{preview ? 'Example record' : item.region}</span></div>
     <Link className="card-open" to={'/jobs/' + item.slug} aria-label={'Open ' + item.title}><ArrowUpRight size={18}/></Link>
   </article>;
@@ -480,62 +417,105 @@ function useCatalogue() {
 
 function Jobs() {
   const { items, loading, error } = useCatalogue();
+  const { profile } = useAuth();
   const [query, setQuery] = useState('');
   const [searchParams] = useSearchParams();
   const [category, setCategory] = useState(searchParams.get('category') || '');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(searchParams.get('country') || '');
+  const [skill, setSkill] = useState(searchParams.get('skill') || '');
   const [arrangement, setArrangement] = useState('');
   const [experience, setExperience] = useState('');
   const [compensation, setCompensation] = useState('');
-  const [verification, setVerification] = useState('');
   const [sort, setSort] = useState('relevance');
   const [showFilters, setShowFilters] = useState(true);
+  const [fitAnswers, setFitAnswers] = useState<Record<string,string> | null>(null);
+  const isJobsForYouView = searchParams.get('matched') === 'true';
+
+  useEffect(() => {
+    const saved = profile?.work_preferences?.opportunity_fit as (Record<string,string> & { completed_at?: string }) | undefined;
+    if (saved?.completed_at) { setFitAnswers(saved); return; }
+    try {
+      const raw = localStorage.getItem('opendora-fit-assessment-v1');
+      if (raw) setFitAnswers(JSON.parse(raw).answers || null);
+    } catch { setFitAnswers(null); }
+  }, [profile]);
+
+  const matchedIds = useMemo(() => {
+    if (!fitAnswers || fitAnswers.ageEligible !== 'Yes' || !fitAnswers.country) return new Set<string>();
+    const countryName = fitAnswers.country.toLowerCase();
+    const payoutTerms: Record<string,string[]> = {
+      'Payoneer to local bank': ['payoneer'],
+      'Direct bank transfer / SWIFT': ['bank transfer','swift','bank'],
+      'Wise': ['wise'], 'Airtm': ['airtm'],
+      'Mobile money (bKash / Nagad)': ['bkash','nagad','mobile money'],
+    };
+    const requiredPayouts = payoutTerms[fitAnswers.payout] || [];
+    return new Set(items.filter((job) => {
+      const countryOK = (job.eligible_countries || []).some((name) => name.toLowerCase() === countryName);
+      const methods = job.payout_methods || [];
+      const payoutOK = !requiredPayouts.length || !methods.length || methods.some((method) => requiredPayouts.some((term) => method.toLowerCase().includes(term)));
+      const profileText = [job.title, job.category, job.summary, job.work_type, ...(job.skills || [])].join(' ').toLowerCase();
+      const domainTerms = String(fitAnswers.domain || '').toLowerCase().split(/[,& ]+/).filter((term) => term.length > 3);
+      const domainOK = !domainTerms.length || domainTerms.some((term) => profileText.includes(term));
+      const skillTerms = String(fitAnswers.skillEvidence || '').toLowerCase().split(/[,;]+/).map((term) => term.trim()).filter((term) => term.length > 2);
+      const skillOK = !skillTerms.length || skillTerms.some((term) => profileText.includes(term));
+      return countryOK && payoutOK && (domainOK || skillOK);
+    }).map((job) => job.id));
+  }, [items, fitAnswers]);
+
   const availableCategories = useMemo(
     () => Array.from(new Set([...categories.map((item) => item.name), ...items.map((item) => item.category).filter(Boolean)])).sort(),
     [items],
   );
+  const availableCountries = useMemo(
+    () => Array.from(new Set(items.flatMap((item) => item.eligible_countries || []))).sort(),
+    [items],
+  );
   const results = useMemo(() => {
     const filtered = items.filter((x) => {
-      const text = [x.title, x.organisation, x.summary, x.description, x.category, x.work_type, x.arrangement, x.region, ...(x.eligible_countries || []), ...(x.skills || [])].join(' ').toLowerCase();
+      const text = [x.title,x.organisation,x.summary,x.description,x.category,x.work_type,x.arrangement,x.region,...(x.eligible_countries || []),...(x.skills || [])].join(' ').toLowerCase();
       const matchesText = !query || text.includes(query.trim().toLowerCase());
       const matchesCategory = !category || x.category === category;
       const matchesCountry = !country || (x.eligible_countries || []).some((name) => name.toLowerCase() === country.toLowerCase());
+      const matchesSkill = !skill || (x.skills || []).some((name) => name.toLowerCase().includes(skill.toLowerCase()));
       const matchesArrangement = !arrangement || String(x.arrangement || '').toLowerCase().includes(arrangement.toLowerCase());
-      const details = [x.work_type, x.summary, x.description, ...(x.skills || [])].join(' ').toLowerCase();
+      const details = [x.work_type,x.summary,x.description,...(x.skills || [])].join(' ').toLowerCase();
       const entryLevel = /entry.level|junior|beginner|no experience|without experience|open to newcomers|new contributor/.test(details);
       const experienced = /[3-9]\+? years|[3-9]–[0-9]+ years|experienced professional|senior|specialist|subject matter expert|domain expert/.test(details);
       const matchesExperience = !experience || (experience === 'entry' ? entryLevel : experience === 'experienced' ? experienced : !entryLevel && !experienced);
       const hasCompensation = x.compensation_min !== null || x.compensation_max !== null;
       const matchesCompensation = !compensation || (compensation === 'stated' ? hasCompensation : !hasCompensation);
-      const matchesVerification = !verification || x.verification_status === verification;
-      return matchesText && matchesCategory && matchesCountry && matchesArrangement && matchesExperience && matchesCompensation && matchesVerification;
+      return matchesText && matchesCategory && matchesCountry && matchesSkill && matchesArrangement && matchesExperience && matchesCompensation;
     });
     if (sort === 'newest') filtered.sort((a,b) => new Date(b.published_at || b.last_verified_at || 0).getTime() - new Date(a.published_at || a.last_verified_at || 0).getTime());
-    if (sort === 'compensation') filtered.sort((a,b) => (Number(b.compensation_max ?? b.compensation_min ?? -1) - Number(a.compensation_max ?? a.compensation_min ?? -1)));
-    if (sort === 'verified') filtered.sort((a,b) => Number(b.verification_status === 'verified') - Number(a.verification_status === 'verified'));
+    if (sort === 'compensation') filtered.sort((a,b) => Number(b.compensation_max ?? b.compensation_min ?? -1) - Number(a.compensation_max ?? a.compensation_min ?? -1));
+    filtered.sort((a,b) => Number(matchedIds.has(b.id)) - Number(matchedIds.has(a.id)));
     return filtered;
-  }, [items, query, category, country, arrangement, experience, compensation, verification, sort]);
+  }, [items,query,category,country,skill,arrangement,experience,compensation,sort,matchedIds]);
+
   function clearFilters() {
-    setQuery(''); setCategory(''); setCountry(''); setArrangement('');
-    setExperience(''); setCompensation(''); setVerification(''); setSort('relevance');
+    setQuery(''); setCategory(''); setCountry(''); setSkill(''); setArrangement('');
+    setExperience(''); setCompensation(''); setSort('relevance');
   }
+
   return <div className="page-wrap">
     <PageIntro eyebrow="THE OPPORTUNITY INDEX / 01" title={<>An open view<br/><em>of AI work.</em></>} copy="Explore with their sources and conditions attached. Country eligibility is shown only when the original terms support it." />
+    {isJobsForYouView && <div className="matched-view-note"><strong>Jobs for You</strong><span>{fitAnswers ? matchedIds.size + ' opportunities currently match your country, payout and capability profile. All published jobs remain visible, with matched roles first.' : 'Complete your Opportunity Profile in Intelligence to prioritise eligible matches.'}</span>{!fitAnswers && <Link to="/intelligence/opportunity-profile">Build your profile <ArrowUpRight size={14}/></Link>}</div>}
     <div className="catalogue-toolbar"><div className="catalogue-result mono">{loading ? 'CHECKING THE INDEX…' : results.length + ' RECORDS IN THIS VIEW'}</div><button className="filter-toggle" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}><Filter size={16}/> {showFilters ? 'Hide filters' : 'Show filters'}</button></div>
     {showFilters && <div className="filter-panel">
       <label className="search-control"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles, skills, organisations…"/></label>
       <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{availableCategories.map((name) => <option key={name}>{name}</option>)}</select>
-      <select aria-label="Eligible country" value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Any country</option><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>United States</option><option>United Kingdom</option></select>
+      <select aria-label="Eligible country" value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Any country</option>{availableCountries.map((name) => <option key={name}>{name}</option>)}</select>
+      <input aria-label="Skill or expertise" value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="Skill / expertise"/>
       <select aria-label="Work arrangement" value={arrangement} onChange={(e) => setArrangement(e.target.value)}><option value="">Any arrangement</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="on-site">On-site</option></select>
       <select aria-label="Experience requirement" value={experience} onChange={(e) => setExperience(e.target.value)}><option value="">Any experience</option><option value="entry">Entry / beginner-friendly</option><option value="experienced">Experienced / specialist</option><option value="unstated">Not clearly stated</option></select>
       <select aria-label="Compensation" value={compensation} onChange={(e) => setCompensation(e.target.value)}><option value="">Any compensation</option><option value="stated">Rate stated</option><option value="unstated">Rate not stated</option></select>
-      <select aria-label="Verification status" value={verification} onChange={(e) => setVerification(e.target.value)}><option value="">Any verification</option><option value="verified">Verified</option><option value="needs_recheck">Needs rechecking</option><option value="unconfirmed">Unconfirmed</option></select>
-      <select aria-label="Sort opportunities" value={sort} onChange={(e) => setSort(e.target.value)}><option value="relevance">Sort: Relevance</option><option value="newest">Newest</option><option value="compensation">Highest compensation</option><option value="verified">Verified first</option></select>
+      <select aria-label="Sort opportunities" value={sort} onChange={(e) => setSort(e.target.value)}><option value="relevance">Sort: Relevance</option><option value="newest">Newest</option><option value="compensation">Highest compensation</option></select>
       <button className="clear-button" onClick={clearFilters}>Clear all</button>
     </div>}
     {!isSupabaseConfigured && <div className="preview-banner"><span className="mono">CURATED FIRST RELEASE · LIVE INTAKE NOT GUARANTEED</span><p>These are real source-linked listings and a clearly labelled talent network, not mock openings. “Needs rechecking” means you must confirm current intake and terms with the original provider before applying.</p></div>}
     {error && <div className="inline-error" role="alert">{error}</div>}
-    {loading ? <div className="loading-line">Loading opportunities…</div> : results.length ? <div className="opportunity-grid">{results.map((item) => <OpportunityCard key={item.id} item={item}/>)}</div> : <EmptyState title="No published opportunities match these filters." copy="Try a broader search or clear your filters. We publish only opportunities with a traceable source." action="Clear filters" href="/jobs" />}
+    {loading ? <div className="loading-line">Loading opportunities…</div> : results.length ? <div className="opportunity-grid">{results.map((item) => <OpportunityCard key={item.id} item={item} matched={matchedIds.has(item.id)}/>)}</div> : <EmptyState title="No published opportunities match these filters." copy="Try a broader search or clear your filters. We publish only opportunities with a traceable source." action="Clear filters" href="/jobs" />}
   </div>;
 }
 
@@ -603,7 +583,7 @@ function OpportunityDetail() {
   const applyUrl = item.application_url;
   return <div className="detail-page">
     <div className="detail-topline"><Link to="/jobs"><ArrowLeft size={16}/> ALL OPPORTUNITIES</Link><span className="mono">OPPORTUNITY / {item.category.toUpperCase()}</span></div>
-    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><Verification status={item.verification_status}/><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}{applyUrl && !preview ? <a className="button button-line" href={applyUrl} target="_blank" rel="noopener noreferrer" onClick={()=>void trackEvent('apply_click',window.location.pathname)}>Apply <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}</section>
+    <section className="detail-hero section-pad"><Kicker>{item.organisation} · {item.work_type}</Kicker><h1>{item.title}</h1><p>{item.summary}</p><div className="detail-hero-meta"><span>{item.arrangement}</span><span>{item.region}</span></div><div className="detail-compensation"><strong>{item.compensation_min !== null && item.compensation_min !== undefined ? (item.currency || '') + ' ' + item.compensation_min + (item.compensation_max && item.compensation_max !== item.compensation_min ? '–' + item.compensation_max : '') : 'Rate not stated'}</strong><span>{item.payment_unit || 'Payment frequency not stated'}</span></div><div className="detail-action-row"><button className="button button-ink" onClick={save}><Bookmark size={16}/> {user ? (isSaved ? 'Remove from saved' : 'Save to workspace') : 'Sign in to save'}</button>{!preview && supabase && <button className="button button-line" onClick={trackApplication}>Add to tracker <ArrowRight size={15}/></button>}<Link className="button button-line" to="/intelligence">Assess Yourself <ArrowUpRight size={15}/></Link>{applyUrl && !preview ? <a className="button button-line" href={applyUrl} target="_blank" rel="noopener noreferrer" onClick={()=>void trackEvent('apply_click',window.location.pathname)}>Apply <ExternalLink size={15}/></a> : <span className="no-apply mono">APPLICATION LINK NOT AVAILABLE</span>}</div>{actionMessage&&<p className="form-message">{actionMessage}</p>}<DoraMoment variant="opportunity" title="Check your fit before you apply" copy="Review the work profile and country conditions, then compare your answers with this opportunity."/></section>
     {item.currency && (item.compensation_min !== null || item.compensation_max !== null) && <SalaryConverter amount={item.compensation_min ?? item.compensation_max ?? 0} currency={item.currency} />}
     {preview && <div className="preview-banner detail-preview"><span className="mono">ILLUSTRATIVE EXAMPLE</span><p>This is not a real vacancy. No employer or application route has been verified.</p></div>}
     <section className="detail-info section-pad"><div className="detail-info-heading"><Kicker>THE INFORMATION THAT MATTERS</Kicker><h2>Know before<br/><em>you commit.</em></h2></div><div className="detail-accordions">
@@ -613,7 +593,6 @@ function OpportunityDetail() {
         ['compensation','Compensation',item.compensation_min || item.compensation_max ? [item.compensation_min,item.compensation_max].filter(Boolean).join('–') + ' ' + (item.currency || '') + ' / ' + (item.payment_unit || 'unit not stated') : 'Not stated by the source or not yet verified.'],
         ['payout','Payout methods',(item.payout_methods || []).length ? (item.payout_methods || []).join(', ') : 'Not confirmed for this specific opportunity. Confirm that the method is available in your country before accepting work.'],
         ['skills','Skills and requirements',(item.skills || []).join(', ') || 'Requirements have not been confirmed.'],
-        ['source','Source and verification',item.source_url ? 'Original source: ' + item.source_url + '. Last checked: ' + (item.last_verified_at || 'Not recorded') : 'No source record is available for this preview.'],
       ].map(([id,title,copy]) => <div className="detail-accordion" key={id}><button onClick={() => setOpen(open === id ? '' : id)}><span>{title}</span><ChevronDown className={open === id ? 'rotate' : ''}/></button>{open === id && <div className="accordion-copy">{copy}</div>}</div>)}
     </div></section>
     <section className="related-section section-pad"><Kicker>KEEP EXPLORING</Kicker><h2>More ways<br/><em>to move forward.</em></h2><Link to="/jobs" className="button button-ink">Back to the index <ArrowRight size={16}/></Link></section>
@@ -621,44 +600,34 @@ function OpportunityDetail() {
 }
 
 function Explore() {
-  const [intent, setIntent] = useState<'discover' | 'qualify' | 'prepare'>('discover');
-  const [query, setQuery] = useState('');
-  const pathways = [
-    { id: 'discover', tag: '01 / DISCOVER', title: 'Find work worth a closer look.', copy: 'Browse source-linked opportunities by work type, category and country eligibility.', action: 'Browse opportunities', href: '/jobs' },
-    { id: 'qualify', tag: '02 / QUALIFY', title: 'Check whether the terms fit.', copy: 'Set out your location, languages, skills and preferred work arrangements before you shortlist.', action: 'Open your eligibility passport', href: '/passport' },
-    { id: 'prepare', tag: '03 / PREPARE', title: 'Understand the work before you apply.', copy: 'Learn how assessments, project queues, payment units and platform rules affect the real opportunity.', action: 'Read practical briefings', href: '/intelligence' },
-  ] as const;
-  const activePath = pathways.find((item) => item.id === intent) || pathways[0];
-  const filteredCategories = categories.filter((category) => (category.name + ' ' + category.descriptor).toLowerCase().includes(query.trim().toLowerCase()));
-  return <div className="page-wrap explore-page">
-    <PageIntro eyebrow="EXPLORE / THE AI-WORK LANDSCAPE" title={<>Choose your<br/><em>next direction.</em></>} copy="Start with the decision you need to make. Then explore the work categories, requirements and practical guidance that help you make it."/>
-    <section className="explore-pathways" aria-labelledby="explore-pathways-title">
-      <div className="explore-pathways-head"><span className="mono">A CLEARER WAY IN</span><h2 id="explore-pathways-title">What are you here to do?</h2><p>Choose a starting point. You can move between all three at any time.</p></div>
-      <div className="explore-intent-tabs" role="group" aria-label="Choose your starting point">
-        {pathways.map((path) => <button key={path.id} type="button" className={intent === path.id ? 'active' : ''} onClick={() => setIntent(path.id)} aria-pressed={intent === path.id}><span className="mono">{path.tag}</span><strong>{path.id === 'discover' ? 'Find opportunities' : path.id === 'qualify' ? 'Check my fit' : 'Get prepared'}</strong></button>)}
-      </div>
-      <div className="explore-pathway-detail" key={activePath.id}><div><span className="mono">{activePath.tag} / YOUR STARTING POINT</span><h3>{activePath.title}</h3><p>{activePath.copy}</p></div><Link to={activePath.href} className="button button-ink">{activePath.action} <ArrowUpRight size={16}/></Link></div>
-    </section>
-    <section className="explore-categories" aria-labelledby="explore-categories-title">
-      <div className="explore-category-head"><div><Kicker>THE WORK, BROKEN DOWN</Kicker><h2 id="explore-categories-title">Explore by <em>category.</em></h2></div><label className="explore-search"><Search size={17}/><input aria-label="Search work categories" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search skills, tasks or categories"/></label></div>
-      <div className="explore-grid">{filteredCategories.map((category) => <article className="explore-card" key={category.name}>
-        <span className="mono">{category.number} / WORK CATEGORY</span><div className="explore-icon">{category.icon}</div><h3>{category.name}</h3><p>{category.descriptor}</p>
-        <Link to={'/jobs?category=' + encodeURIComponent(category.name)} className="explore-card-link">View matching opportunities <ArrowUpRight size={15}/></Link>
-      </article>)}</div>
-      {!filteredCategories.length && <div className="explore-empty"><strong>No category matches “{query}”.</strong><p>Try a broader term such as language, research, data or evaluation.</p><button type="button" className="clear-button" onClick={() => setQuery('')}>Clear search</button></div>}
-    </section>
-    <div className="explore-bottom-note"><span className="mono">SOURCE BEFORE SIGN-UP</span><p>Use the original employer or platform page to confirm that a project is active, accepts applicants from Bangladesh and explains its payment terms.</p><Link to="/trust" className="text-link">How Opendora checks listings <ArrowUpRight size={15}/></Link></div>
-  </div>;
-}
-function Intelligence() {
-  return <div className="page-wrap"><PageIntro eyebrow="OPENDORA INTELLIGENCE / 03" title={<>Understand the<br/><em>conditions.</em></>} copy="Practical briefings on hiring, assessments, eligibility and payment terms. These guides explain what to check, not what to assume."/><div className="editorial-grid editorial-full">{editorial.map((a,i)=><Link to={'/intelligence/'+a.slug} className={'editorial-card editorial-card-'+(i%2)} key={a.slug}><span className="mono">{a.category} · 0{i+1}</span><h3>{a.title}</h3><p>{a.excerpt}</p><b>READ BRIEFING <ArrowUpRight size={15}/></b></Link>)}</div><div className="preview-banner"><span className="mono">EDITORIAL NOTE</span><p>Guides are informational. Platform-specific policies and country eligibility must be rechecked against the original source before acting.</p></div></div>;
+ const {items,loading,error}=useCatalogue();
+ const [dimension,setDimension]=useState<'category'|'country'|'skill'>('category');
+ const [query,setQuery]=useState('');
+ const values=useMemo(()=>{
+  if(dimension==='category')return Array.from(new Set([...categories.map(x=>x.name),...items.map(x=>x.category).filter(Boolean)])).sort().map(name=>({name,detail:categories.find(x=>x.name===name)?.descriptor||'Explore published opportunities in this field.'}));
+  if(dimension==='country')return Array.from(new Set(items.flatMap(x=>x.eligible_countries||[]))).sort().map(name=>({name,detail:'Opportunities explicitly open to contributors in '+name+'.'}));
+  return Array.from(new Set(items.flatMap(x=>x.skills||[]))).sort().map(name=>({name,detail:'Opportunities using or requesting '+name+'.'}));
+ },[dimension,items]);
+ const visible=values.filter(x=>(x.name+' '+x.detail).toLowerCase().includes(query.trim().toLowerCase()));
+ const jobs=items.filter(x=>!query||[x.title,x.organisation,x.category,x.summary,...(x.skills||[]),...(x.eligible_countries||[])].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const href=(v:string)=>'/jobs?'+(dimension==='category'?'category':dimension==='country'?'country':'skill')+'='+encodeURIComponent(v);
+ return <div className="page-wrap explore-page">
+  <div className="explore-subtitle"><p>Explore AI-work opportunities by the work itself, where you can do it, and the skills you bring. Choose any tile to open matching opportunities, then browse the full catalogue below.</p></div>
+  <Link className="explore-intelligence-entry" to="/intelligence"><span>Intelligence</span><strong>Assess your profile and see Jobs for You</strong><ArrowUpRight size={20}/></Link>
+  <DoraMoment variant="explore" title="A useful way to explore" copy="Start with your country, then narrow the field by expertise. The full opportunity list is below."/>
+  <section className="explore-categories">
+   <div className="explore-category-head"><div><h2>Explore opportunities <em>by…</em></h2><p>Switch the lens. Every tile opens its matching results.</p></div><label className="explore-search"><Search size={17}/><input aria-label="Search categories, countries or skills" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search a country, category or skill"/></label></div>
+   <div className="explore-dimension-tabs" role="tablist" aria-label="Explore opportunities by">{(['category','country','skill'] as const).map(tab=><button key={tab} type="button" role="tab" aria-selected={dimension===tab} className={dimension===tab?'active':''} onClick={()=>setDimension(tab)}>{tab==='skill'?'Skills & expertise':tab==='country'?'Country':'Category'}</button>)}</div>
+   {loading?<div className="loading-line">Loading the opportunity directory…</div>:error?<div className="inline-error">{error}</div>:visible.length?<div className="explore-grid">{visible.map((x,n)=><Link className="explore-card explore-card-clickable" key={x.name} to={href(x.name)}><span className="mono">{String(n+1).padStart(2,'0')} / {dimension.toUpperCase()}</span><h3>{x.name}</h3><p>{x.detail}</p><span className="explore-card-link">Open matching opportunities <ArrowUpRight size={15}/></span></Link>)}</div>:<div className="explore-empty"><strong>No matches in this view.</strong><p>Try another search or switch tabs.</p><button className="clear-button" onClick={()=>setQuery('')}>Clear search</button></div>}
+  </section>
+  <section className="explore-directory"><div className="explore-directory-head"><div><h2>All available <em>opportunities.</em></h2><p>{loading?'Loading…':jobs.length+' published listings in this view.'}</p></div><Link to="/jobs" className="text-link">Open full filters <ArrowUpRight size={15}/></Link></div>
+   {jobs.length?<div className="opportunity-grid">{jobs.map(item=><OpportunityCard key={item.id} item={item}/>)}</div>:!loading&&<EmptyState title="No published opportunities match this search." copy="Clear the search or open the full index." action="Open all opportunities" href="/jobs"/>}
+  </section>
+ </div>;
 }
 
-function ArticleDetail() {
-  const { slug } = useParams();
-  const article = editorial.find((x) => x.slug === slug);
-  if (!article) return <div className="page-wrap"><EmptyState title="Briefing not found." copy="Return to Opendora intelligence to browse available guides." action="Browse intelligence" href="/intelligence"/></div>;
-  return <article className="reading-page"><div className="detail-topline"><Link to="/intelligence"><ArrowLeft size={16}/> ALL BRIEFINGS</Link><span className="mono">{article.category}</span></div><div className="reading-inner"><Kicker>OPENDORA / FIELD NOTE</Kicker><h1>{article.title}</h1><p className="reading-excerpt">{article.excerpt}</p>{article.body.split('\n\n').map((p,i)=><p key={i}>{p}</p>)}<Link to="/jobs" className="button button-ink">Explore <ArrowUpRight size={16}/></Link></div></article>;
+function Intelligence() {
+ return <><DoraMoment variant="intelligence" title="Let’s build your work profile" copy="Start with your country, capabilities and work preferences. Then use focused checks for eligibility, skills readiness, application preparation and payment terms."/><AssessmentHub /></>;
 }
 
 function Saved() {
@@ -830,10 +799,6 @@ function Passport() {
   }
   if (!user) return <div className="page-wrap"><PageIntro eyebrow="ELIGIBILITY PASSPORT / 05" title={<>Start with<br/><em>your situation.</em></>} copy="Your passport helps you keep your own location, language, skills and work preferences in one private place."/><div className="workspace-gate"><LockKeyhole size={36}/><p>Sign in to create your private eligibility passport.</p><Link to="/join" className="button button-ink">Sign in / create account <ArrowUpRight size={16}/></Link></div></div>;
   return <div className="page-wrap"><PageIntro eyebrow="ELIGIBILITY PASSPORT / 05" title={<>Make your<br/><em>starting point visible.</em></>} copy="Your details are private to your account. They are not sent to employers by Opendora."/><form className="passport-form" onSubmit={submit}><label>Full name<input name="full_name" defaultValue={profile?.full_name||''} placeholder="Your name"/></label><label>Country of residence<select name="country" defaultValue={profile?.country||'Bangladesh'}><option>Bangladesh</option><option>India</option><option>Pakistan</option><option>Sri Lanka</option><option>Nepal</option><option>Philippines</option><option>Nigeria</option><option>United Kingdom</option><option>United States</option><option>Other</option></select></label><label>Languages<input name="languages" defaultValue={(profile?.languages||[]).join(', ')} placeholder="English, Bengali"/></label><label>Skills and tools<input name="skills" defaultValue={(profile?.skills||[]).join(', ')} placeholder="Research, writing, quality assurance"/></label><label>Experience level<select name="experience" defaultValue={profile?.experience||''}><option value="">Choose level</option><option>New to AI work</option><option>Entry level</option><option>Some project experience</option><option>Experienced professional</option><option>Specialist / expert</option></select></label><label>Preferred arrangement<select name="arrangement" defaultValue={String(profile?.work_preferences?.arrangement||'Remote')}><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Flexible</option></select></label><label className="form-wide">Preferred work types<input name="work_types" defaultValue={String(profile?.work_preferences?.work_types||'')} placeholder="Contract, project-based, part-time"/></label><fieldset className="form-wide notification-preferences"><legend>Opportunity notifications</legend><label><input type="checkbox" name="notify_new_opportunities" defaultChecked={(profile?.work_preferences?.notification_preferences as Record<string,unknown>|undefined)?.new_opportunities!==false}/> New opportunities that match my country</label><label><input type="checkbox" name="notify_opportunity_updates" defaultChecked={(profile?.work_preferences?.notification_preferences as Record<string,unknown>|undefined)?.opportunity_updates!==false}/> Important changes to matching opportunities</label><label><input type="checkbox" name="notify_deadline_reminders" defaultChecked={(profile?.work_preferences?.notification_preferences as Record<string,unknown>|undefined)?.deadline_reminders!==false}/> Deadline reminders for saved opportunities</label><small>New opportunities and important changes appear in your private workspace. Upcoming deadlines are highlighted when you return. You can change these preferences at any time.</small></fieldset><div className="form-actions"><button className="button button-ink" disabled={saving}>{saving?'Saving…':'Save passport'} <Check size={15}/></button>{message&&<span role="status">{message}</span>}</div></form><section className="trust-method account-deletion-panel"><Kicker>ACCOUNT / DATA RIGHTS</Kicker><h2>Keep control<br/><em>of your data.</em></h2><p>Deleting your account permanently removes your profile, saved opportunities, application tracker, consent records, previous privacy requests and contact enquiries. A minimal anonymised audit record remains; provider security logs and backups follow their retention schedules. This action cannot be undone.</p><button type="button" className="button button-line" onClick={requestAccountDeletion} disabled={deletionBusy}>{deletionBusy?'Submitting request…':'Delete account & personal data'} <ArrowUpRight size={15}/></button>{deletionMessage&&<p className="form-message" role="status">{deletionMessage}</p>}</section></div>;
-}
-
-function Trust() {
-  return <div className="page-wrap"><PageIntro eyebrow="TRUST & VERIFICATION / 06" title={<>Know what<br/><em>Opendora verifies.</em></>} copy="A listing is not an endorsement. Verification states explain what was checked, when it was checked and what still needs confirmation."/><div className="trust-status-grid"><div><Verification status="verified"/><h3>Verified</h3><p>The source and key conditions have been checked against the original employer or platform information. Availability can change; always confirm again before applying.</p></div><div><Verification status="needs_recheck"/><h3>Needs rechecking</h3><p>A record was checked previously, but a key condition may have changed. Treat deadlines and availability cautiously.</p></div><div><Verification status="unconfirmed"/><h3>Unconfirmed</h3><p>The record has not completed the verification process. It should never be described as a confirmed opportunity.</p></div></div><div className="trust-method"><Kicker>OUR REVIEW METHOD</Kicker><h2>Evidence before<br/><em>publication.</em></h2><div className="trust-checks">{['Original employer or platform source','Country eligibility and work authorisation','Work type, arrangement and location','Compensation, currency and payment unit','Deadlines and last verification date','Assessment requirements and sample-work boundaries'].map((x,i)=><div key={x}><span className="mono">0{i+1}</span>{x}<Check size={16}/></div>)}</div></div><div className="trust-disclaimer"><ShieldCheck size={30}/><p>We do not guarantee hiring, platform acceptance, payment or earnings. We do not charge people to apply to an opportunity through Opendora. Always use the original employer or platform application route.</p></div></div>;
 }
 
 function Admin() {
@@ -1476,7 +1441,7 @@ function NotFound() {
 
 function Footer() {
   const { user, signOut } = useAuth();
-  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span><span className="brand-word">OPENDORA</span></Link><p>A clearer way to navigate AI work. Discover opportunities with their sources, eligibility and terms in view.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL OPPORTUNITY</span></div><div className="footer-col"><span className="mono">OPENDORA</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link><Link to="/assessments">Assessments</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join Opendora</Link>}<Link to="/trust">Trust & verification</Link><Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} OPENDORA</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
+  return <footer className="site-footer"><div className="footer-main section-pad"><div className="footer-brand"><Link to="/" className="brand footer-logo"><span className="brand-mark"><img src="/brand/upscaled_max_4x.png" alt="Opendora" /></span><span className="brand-word">OPENDORA</span></Link><p>A clearer way to navigate AI work. Discover opportunities with their sources, eligibility and terms in view.</p><span className="mono footer-location">BANGLADESH FIRST · BUILT FOR GLOBAL OPPORTUNITY</span></div><div className="footer-col"><span className="mono">OPENDORA</span><Link to="/jobs">Opportunities</Link><Link to="/explore">Explore</Link><Link to="/intelligence">Intelligence</Link><Link to="/saved">Your workspace</Link></div><div className="footer-col"><span className="mono">YOUR ACCOUNT</span><Link to="/passport">Eligibility passport</Link><Link to="/assessments">Assessments</Link>{user?<button onClick={signOut}>Sign out <LogOut size={13}/></button>:<Link to="/join">Join Opendora</Link>}<Link to="/contact">For partners</Link></div><div className="footer-note"><span className="mono">A NOTE ON TRUST</span><p>We do not guarantee work, acceptance or earnings. Always confirm terms on the original employer or platform source.</p></div></div><div className="footer-bottom section-pad"><span>© {new Date().getFullYear()} OPENDORA</span><span>DISCOVER / UNDERSTAND / APPLY / TRACK</span><span><Link to="/privacy">PRIVACY</Link> · <Link to="/terms">TERMS</Link> · <Link to="/contact">CONTACT</Link></span></div></footer>;
 }
 
 export default App;

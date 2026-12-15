@@ -15,16 +15,17 @@ export function AssessmentHub() {
         <Link className="assessment-back" to="/"><ArrowLeft size={15} /> OPENDORA HOME</Link>
         <span className="assessment-kicker">OPENDORA / SELF-ASSESSMENT STUDIO</span>
         <h1>Know your position.<br /><em>Choose your next move.</em></h1>
-        <p>Four short self-checks to help you evaluate eligibility, skills, application preparation and payment terms before committing your time.</p>
-        <div className="assessment-note"><span>PRIVATE BY DESIGN</span><p>Your answers stay in this browser session. They are not sent to Opendora or used to rank you for jobs. These checks are guidance, not employer assessments or guarantees.</p></div>
+        <p>Build your opportunity profile first, then use focused checks for eligibility, skills readiness, application preparation and payment terms.</p>
+        <div className="assessment-note"><span>PRIVATE BY DESIGN</span><p>Focused self-check answers stay in this browser session. Your opportunity profile can be saved to your Opendora account when you choose to sign in. These are guidance tools, not employer assessments or hiring guarantees.</p></div>
       </div>
 
+      <Link className="assessment-profile-card" to="/intelligence/opportunity-profile"><div><span>PERSONALISED OPPORTUNITY PROFILE</span><h2>Tell us what work fits your world.</h2><p>Country eligibility, language, education, experience, payout access, work preferences and a short skills example combine into your profile.</p></div><strong>Build my profile <ArrowUpRight size={16}/></strong></Link>
       <div className="assessment-grid">
         {assessmentDefinitions.map((assessment, index) => (
           <Link
             className={`assessment-card assessment-card-${assessment.accent}`}
             key={assessment.id}
-            to={`/assessments/${assessment.id}`}
+            to={`/intelligence/${assessment.id}`}
           >
             <div className="assessment-card-top">
               <span>{assessment.eyebrow}</span>
@@ -72,7 +73,7 @@ export function AssessmentRunner() {
         <div className="assessment-empty">
           <span className="assessment-kicker">ASSESSMENT / NOT FOUND</span>
           <h1>This check<br /><em>is not available.</em></h1>
-          <Link className="assessment-main-link" to="/assessments">Return to assessments <ArrowRight size={15} /></Link>
+          <Link className="assessment-main-link" to="/intelligence">Return to assessments <ArrowRight size={15} /></Link>
         </div>
       </div>
     );

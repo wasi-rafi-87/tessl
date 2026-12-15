@@ -49,9 +49,13 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
     questions: [
       {
         id: 'country',
-        prompt: 'Does the original provider explicitly accept applicants in your current country?',
-        context: '“Remote” does not automatically mean worldwide. Look for an actual country list or location statement.',
-        options: options('Yes, my country is listed', 'The location wording is unclear', 'No, or my country is excluded', true),
+        prompt: 'A listing says “remote”, but your country is not named in its eligible-country list. What is your next step?',
+        context: 'Remote describes the work arrangement, not global eligibility. Use the provider’s own country terms or official support route to resolve the gap.',
+        options: [
+          { label: 'Check the provider’s official country policy or obtain confirmation through its support route.', detail: 'The original provider is the authority for eligibility.', score: 2 },
+          { label: 'Compare recent contributor reports, then verify with the provider.', detail: 'Community reports can guide your question but are not final confirmation.', score: 1 },
+          { label: 'Apply because “remote” should mean worldwide.', detail: 'Remote describes arrangement, not the eligible-country list.', score: 0, blocker: true },
+        ],
       },
       {
         id: 'onboarding',
@@ -88,9 +92,13 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
     questions: [
       {
         id: 'task',
-        prompt: 'Have you practised the core task the opportunity actually asks you to do?',
-        context: 'Examples include transcription, response evaluation, research, annotation, writing or quality review.',
-        options: options('Yes, I have practised comparable tasks', 'I understand the task but need more practice', 'I have not tried this type of task'),
+        prompt: 'A task rubric says not to infer a label when a sample is unclear. What is the strongest response?',
+        context: 'This checks applied judgement: follow the rubric, preserve uncertainty and avoid inventing information to make an output look complete.',
+        options: [
+          { label: 'Use the rubric’s unclear/unknown convention and document the ambiguity.', detail: 'Preserves evidence and makes the output auditable.', score: 2 },
+          { label: 'Pause the item and ask for clarification before submitting.', detail: 'Safe when the rubric does not explain how to handle ambiguity.', score: 1 },
+          { label: 'Guess from context so the task has no blank fields.', detail: 'Completeness is not a reason to fabricate a label.', score: 0 },
+        ],
       },
       {
         id: 'guidelines',
@@ -127,9 +135,13 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
     questions: [
       {
         id: 'source',
-        prompt: 'Have you opened the official source and checked that the opportunity is still available?',
-        context: 'Use the original employer or platform page, not only a repost or an old social post.',
-        options: options('Yes, the official page is current', 'The page exists, but intake is uncertain', 'I have not opened the official page'),
+        prompt: 'A job board repost is open, but the employer page gives no current intake status. What should happen before you submit?',
+        context: 'A repost can lag behind the employer. Confirm the live opening and correct application route at the original source.',
+        options: [
+          { label: 'Check the original employer page and confirm intake through its official channel.', detail: 'Uses the primary source before sharing personal information.', score: 2 },
+          { label: 'Compare the repost date with the employer page and seek clarification.', detail: 'Useful triage, but the opening remains unconfirmed.', score: 1 },
+          { label: 'Apply through the repost without checking the employer page.', detail: 'Risks applying to a closed or altered listing.', score: 0 },
+        ],
       },
       {
         id: 'profile',
@@ -166,9 +178,13 @@ export const assessmentDefinitions: AssessmentDefinition[] = [
     questions: [
       {
         id: 'unit',
-        prompt: 'Do you understand exactly what the rate is measured against?',
-        context: 'It could be per hour worked, hour of accepted audio, task, approved item or completed milestone.',
-        options: options('Yes, the payment unit is explicit', 'The amount is shown but the unit is unclear', 'No rate or payment unit is stated', true),
+        prompt: 'A listing quotes a rate per hour of accepted audio. What must you clarify before estimating your earnings?',
+        context: 'A unit of accepted output is not the same as an hour of your elapsed work. Acceptance rules and unpaid rework can change the effective rate.',
+        options: [
+          { label: 'Confirm whether the amount is per accepted audio hour or time worked, plus review and rejection rules.', detail: 'Clarifies the unit and the conditions that determine payable output.', score: 2 },
+          { label: 'Ask how the platform measures accepted output, but leave rework rules open.', detail: 'Clarifies part of the payment basis.', score: 1 },
+          { label: 'Treat it as an hourly wage for every hour spent working.', detail: 'Assumes a payment basis the listing does not promise.', score: 0, blocker: true },
+        ],
       },
       {
         id: 'approval',

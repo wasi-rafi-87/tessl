@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 type GuideNote = {
   title: string;
@@ -22,8 +22,8 @@ function noteForPath(pathname: string): GuideNote {
     return {
       title: 'Find the right signal.',
       body: 'Start with country eligibility, work type and the original listing. A headline rate is only part of the picture.',
-      action: 'How Opendora checks listings',
-      href: '/trust',
+      action: 'Build your work profile',
+      href: '/intelligence',
     };
   }
 
@@ -38,10 +38,10 @@ function noteForPath(pathname: string): GuideNote {
 
   if (pathname.startsWith('/intelligence')) {
     return {
-      title: 'A little context goes far.',
-      body: 'Use the briefings to understand assessments, payment terms and project conditions before applying.',
-      action: 'Explore opportunities',
-      href: '/jobs',
+      title: 'Let’s build your work profile.',
+      body: 'Start with your country, capabilities and work preferences. Your answers help prioritise opportunities you can realistically pursue.',
+      action: 'Start your opportunity profile',
+      href: '/intelligence/opportunity-profile',
     };
   }
 
@@ -63,21 +63,12 @@ function noteForPath(pathname: string): GuideNote {
     };
   }
 
-  if (pathname.startsWith('/trust')) {
-    return {
-      title: 'Follow the source.',
-      body: 'Look for the original listing, its verification label and the date its key details were last checked.',
-      action: 'Browse opportunities',
-      href: '/jobs',
-    };
-  }
-
   if (pathname.startsWith('/contact')) {
     return {
       title: 'Keep it simple and safe.',
       body: 'Share only what the team needs to respond. Never send passwords, identity numbers or payment credentials.',
-      action: 'Read the trust notes',
-      href: '/trust',
+      action: 'Explore opportunities',
+      href: '/jobs',
     };
   }
 
@@ -91,6 +82,7 @@ function noteForPath(pathname: string): GuideNote {
 
 export default function DoraMascot() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -197,10 +189,10 @@ export default function DoraMascot() {
         ref={triggerRef}
         className="dora-trigger"
         type="button"
-        aria-label={open ? 'Close Dora guide' : 'Open Dora guide'}
+        aria-label={open ? 'Close Dora guide' : 'Open Opendora Intelligence'}
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => { if (pathname.startsWith('/intelligence')) setOpen((value) => !value); else navigate('/intelligence'); }}
       >
         <span className="dora-nameplate" aria-hidden="true">DORA</span>
         <svg className="dora-avatar" viewBox="0 0 88 88" role="img" aria-label="Dora, Opendora’s geometric red guide">

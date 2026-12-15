@@ -954,3 +954,87 @@
 @media(max-width:650px){.admin-analytics{padding:15px}.admin-analytics .admin-toolbar{align-items:flex-start;flex-direction:column}.admin-analytics-grid{grid-template-columns:1fr 1fr;gap:8px}.admin-analytics-grid article{min-height:110px;padding:13px}}
 
 .contact-honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+
+/* Opendora product pass */
+.kicker,.fit-kicker,.assessment-kicker,.fit-question-index,.menu-kicker{display:none!important}
+.brand-home{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:40px}
+.brand-home .brand-mark{width:38px;height:38px}
+.brand-home .brand-mark img{width:100%;height:100%;object-fit:contain}
+.menu-trigger{min-width:42px;padding:0 9px}
+.menu-trigger .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.art-logo-core,.art-logo-solid{transform-style:preserve-3d}
+.art-logo-solid{position:relative;width:100%;height:100%;filter:drop-shadow(14px 22px 12px rgba(45,12,7,.27))}
+.art-logo-side,.art-logo-face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden}
+.art-logo-side{filter:brightness(.43) saturate(1.4);opacity:.98}
+.art-logo-face{filter:drop-shadow(0 0 1px rgba(255,255,255,.35))}
+.opportunity-pay,.detail-compensation{display:flex;align-items:baseline;gap:9px 14px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.opportunity-pay strong,.detail-compensation strong{font-size:16px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.opportunity-pay span,.detail-compensation span{font-size:10px;line-height:1.5;color:var(--muted)}
+.detail-compensation{margin:0 0 18px;padding:12px 0;border-top:0;border-bottom:1px solid var(--line)}
+.matched-for-you{display:inline-flex;align-items:center;padding:5px 8px;background:var(--ink);color:var(--paper);font:8px var(--mono);letter-spacing:.055em;text-transform:uppercase}
+.matched-view-note{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 18px;padding:13px 16px;border:1px solid var(--line);background:#e6e2d9}
+.matched-view-note strong{font-size:14px;letter-spacing:-.03em}
+.matched-view-note span{font-size:11px;color:#68655e;line-height:1.5}
+.matched-view-note a{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;white-space:nowrap}
+.explore-subtitle{max-width:800px;margin:34px 0 30px}
+.explore-subtitle p{max-width:760px;margin:0;color:#5f5d57;font-size:clamp(15px,1.7vw,19px);line-height:1.65}
+.explore-intelligence-entry{display:flex;align-items:center;gap:14px;margin:0 0 28px;padding:18px 21px;border:1px solid rgba(24,25,26,.15);background:var(--ink);color:var(--paper);transition:transform .25s,border-color .25s}
+.explore-intelligence-entry:hover{transform:translateY(-3px);border-color:var(--neon-red)}
+.explore-intelligence-entry span{padding:6px 8px;background:var(--neon-red);color:var(--ink);font:8px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.explore-intelligence-entry strong{flex:1;font-size:clamp(15px,2vw,21px);letter-spacing:-.03em}
+.explore-intelligence-entry svg{color:var(--neon-red)}
+.explore-category-head h2,.explore-directory-head h2{margin:0 0 10px;font-size:clamp(34px,5vw,60px);line-height:.98;letter-spacing:-.07em}
+.explore-category-head h2 em,.explore-directory-head h2 em{font-style:normal;color:var(--neon-red)}
+.explore-category-head p,.explore-directory-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.explore-category-head{margin-bottom:20px}
+.explore-dimension-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 17px;border-bottom:1px solid var(--line)}
+.explore-dimension-tabs button{min-height:48px;padding:0 18px;border:1px solid transparent;border-bottom:0;background:transparent;color:#6a6760;font-size:12px;font-weight:600;transition:background .2s,color .2s,border-color .2s}
+.explore-dimension-tabs button:hover,.explore-dimension-tabs button.active{border-color:var(--line);background:#e6e2d9;color:var(--ink)}
+.explore-dimension-tabs button.active{box-shadow:inset 0 -2px var(--neon-red)}
+.explore-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.explore-card-clickable{display:flex;flex-direction:column;min-width:0;min-height:230px;text-decoration:none;border:1px solid var(--line)}
+.explore-card-clickable h3{margin-top:28px;overflow-wrap:anywhere}
+.explore-card-clickable .explore-card-link{margin-top:auto}
+.explore-card-clickable:hover{transform:translateY(-4px);border-color:rgba(255,23,68,.55);background:#e6e2d9}
+.explore-directory{margin-top:94px;padding-top:25px;border-top:1px solid var(--line)}
+.explore-directory-head{display:flex;justify-content:space-between;align-items:flex-end;gap:25px;margin-bottom:22px}
+.explore-directory-head .text-link{flex:none}
+.dora-moment{display:flex;align-items:center;gap:14px;position:relative;width:min(100%,720px);margin:20px 0;padding:14px 16px;border:1px solid rgba(24,25,26,.13);background:rgba(255,255,255,.28);overflow:hidden}
+.dora-moment-core{position:relative;display:grid;place-items:center;width:49px;height:49px;flex:none;border-radius:17px 13px 18px 12px;background:linear-gradient(145deg,#ff6b87 0%,#ff1744 55%,#b8002b 100%);box-shadow:inset -7px -6px 0 rgba(74,0,17,.16),0 7px 14px rgba(24,25,26,.13);transform:rotate(-7deg);animation:dora-moment-float 5.5s ease-in-out infinite}
+.dora-moment-core:before,.dora-moment-core:after{content:'';position:absolute;top:19px;width:5px;height:7px;border-radius:50%;background:#f1eee7;box-shadow:0 0 0 1px rgba(24,25,26,.16)}
+.dora-moment-core:before{left:13px}.dora-moment-core:after{right:13px}
+.dora-moment-core span{position:absolute;top:21px;left:16px;width:3px;height:4px;border-radius:50%;background:#18191a;box-shadow:13px 0 #18191a}
+.dora-moment-core i{position:absolute;bottom:12px;left:20px;width:10px;height:5px;border-bottom:1.5px solid #18191a;border-radius:50%}
+.dora-moment-core b{position:absolute;right:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#18191a;border:2px solid var(--paper)}
+.dora-moment-copy{min-width:0;flex:1}
+.dora-moment-copy>strong{display:block;margin-bottom:3px;color:var(--neon-red);font-size:9px;letter-spacing:.09em;text-transform:uppercase}
+.dora-moment-copy h3{margin:0 0 4px;font-size:15px;letter-spacing:-.035em}
+.dora-moment-copy p{margin:0;color:#68655e;font-size:11px;line-height:1.5}
+.dora-moment>a{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid var(--line);border-radius:50%;color:var(--ink);transition:background .2s,color .2s}
+.dora-moment>a:hover{background:var(--neon-red);color:var(--ink);border-color:var(--neon-red)}
+@keyframes dora-moment-float{0%,100%{transform:translateY(0) rotate(-7deg)}50%{transform:translateY(-4px) rotate(-2deg)}}
+.fit-short-answer{width:100%;min-height:120px;padding:16px;border:1px solid rgba(24,25,26,.18);background:rgba(255,255,255,.35);color:var(--ink);font:13px/1.6 'Space Grotesk',sans-serif;resize:vertical}
+.fit-short-answer:focus{outline:2px solid var(--neon-red);outline-offset:2px}
+.assessment-profile-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:25px;padding:25px 28px;margin:0 0 14px;background:#18191a;color:#f1eee7;border:1px solid rgba(24,25,26,.15);transition:transform .25s,border-color .25s}
+.assessment-profile-card:hover{transform:translateY(-3px);border-color:var(--neon-red)}
+.assessment-profile-card>div>span{color:#ff5575;font:8px var(--mono);letter-spacing:.09em}
+.assessment-profile-card h2{margin:16px 0 8px;font-size:clamp(25px,4vw,42px);line-height:1;letter-spacing:-.06em}
+.assessment-profile-card p{max-width:650px;margin:0;color:#c4c0b8;font-size:12px;line-height:1.6}
+.assessment-profile-card>strong{display:flex;align-items:center;gap:8px;white-space:nowrap;color:#ff5575;font-size:11px}
+@media(max-width:900px){.explore-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.explore-directory-head{align-items:flex-start;flex-direction:column}}
+@media(max-width:700px){.brand-home .brand-mark{width:34px;height:34px}.opportunity-pay{align-items:flex-start;flex-direction:column;gap:3px}.explore-subtitle{margin:20px 0}.explore-intelligence-entry{align-items:flex-start;flex-wrap:wrap;padding:14px}.explore-intelligence-entry strong{flex-basis:calc(100% - 60px)}.explore-grid{grid-template-columns:1fr}.explore-card-clickable{min-height:195px}.explore-dimension-tabs{display:grid;grid-template-columns:repeat(3,1fr)}.explore-dimension-tabs button{padding:0 7px;font-size:10px}.dora-moment{padding:12px;gap:11px}.dora-moment-core{width:43px;height:43px}.dora-moment-copy h3{font-size:13px}.dora-moment-copy p{font-size:10px}.assessment-profile-card{grid-template-columns:1fr;padding:19px}.assessment-profile-card>strong{white-space:normal}.detail-compensation{align-items:flex-start;flex-direction:column;gap:3px}.matched-view-note{grid-template-columns:1fr;gap:6px}.matched-view-note a{margin-top:4px}}
+@media(prefers-reduced-motion:reduce){.art-logo-core,.dora-moment-core{animation:none!important}.explore-card-clickable,.explore-intelligence-entry,.assessment-profile-card{transition:none!important}}
+
+
+/* Opendora hero: an extruded logo block with independent float, rotation and live light. */
+.art-logo-core{width:43%;height:48%;perspective:1200px;transform-style:preserve-3d;animation:opendora-logo-float 6.8s ease-in-out infinite;filter:drop-shadow(18px 28px 18px rgba(45,12,7,.28))}
+.art-logo-solid{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:opendora-block-turn 22s linear infinite;will-change:transform}
+.art-logo-side,.art-logo-face,.art-logo-back{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden}
+.art-logo-side{filter:brightness(.38) saturate(1.35) contrast(1.08);opacity:.99}
+.art-logo-face{z-index:3;transform:translateZ(3px);filter:drop-shadow(0 0 1px rgba(255,255,255,.4))}
+.art-logo-back{z-index:1;transform:translateZ(-51px) rotateY(180deg);filter:brightness(.58) saturate(1.2)}
+.art-logo-solid:after{content:'';position:absolute;z-index:4;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 23%,rgba(255,255,255,.78) 47%,transparent 69%);background-size:230% 100%;background-position:140% 0;mix-blend-mode:screen;opacity:.62;transform:translateZ(4px);-webkit-mask:url('/brand/upscaled_max_4x.png') center/contain no-repeat;mask:url('/brand/upscaled_max_4x.png') center/contain no-repeat;animation:opendora-block-live 5.6s ease-in-out infinite}
+@keyframes opendora-block-turn{from{transform:rotateY(0deg) rotateX(5deg)}to{transform:rotateY(360deg) rotateX(5deg)}}
+@keyframes opendora-block-live{0%,100%{background-position:140% 0;opacity:.34}48%{opacity:.78}68%{background-position:-40% 0;opacity:.58}}
+@media(max-width:700px){.art-logo-core{width:47%;height:48%}}
+@media(prefers-reduced-motion:reduce){.art-logo-core,.art-logo-solid,.art-logo-solid:after{animation:none!important}}
